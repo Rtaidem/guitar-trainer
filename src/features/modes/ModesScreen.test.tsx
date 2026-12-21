@@ -401,6 +401,35 @@ describe('ModesScreen', () => {
     ).toHaveTextContent('Бокс 2: тоника на 4-й струне');
   });
 
+  it('avoids double accidentals in the same-tonic context by showing the enharmonic Ionian spelling', () => {
+    renderModes();
+    clickScale('Фригийский');
+    clickTonic('A#');
+
+    const sameTonic = screen.getByRole('region', { name: 'От той же тоники' });
+    const text = sameTonic.textContent ?? '';
+    expect(text).not.toMatch(/[A-G]##/);
+    expect(sameTonic).toHaveTextContent(
+      'Ионийский от той же высоты (энгармонически Bb): Bb–C–D–Eb–F–G–A.',
+    );
+  });
+
+  it('labels application chords as a C example when a different tonic is selected', () => {
+    renderModes();
+    clickScale('Дорийский');
+    clickTonic('D');
+
+    const applications = screen.getByRole('region', { name: 'Применения' });
+    expect(
+      within(applications).getByText(/пример .*тоники C/i),
+    ).toBeInTheDocument();
+    expect(
+      within(applications).getByRole('article', {
+        name: 'Минор с мажорной IV',
+      }),
+    ).toHaveTextContent('Cm–F');
+  });
+
   it('opens the fretboard with the selected tonic and scale, including explicit flat spellings', () => {
     const { onOpenFretboard } = renderModes();
 
@@ -498,7 +527,26 @@ describe('ModesScreen', () => {
           ...definition.degrees,
         ]);
         for (const item of notes) {
-          expect(item.note).not.toMatch(/##|bb/);
+          expect(item.note).not.toMatch(/[A-G](?:##|bb)/);
+        }
+        const cardElement = container.querySelector('.scale-card');
+        expect(cardElement).not.toBeNull();
+        const walker = document.createTreeWalker(
+          cardElement as HTMLElement,
+          NodeFilter.SHOW_TEXT,
+        );
+        const leafTexts: string[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const text = (node.textContent ?? '').trim();
+          if (text) {
+            leafTexts.push(text);
+          }
+        }
+        for (const text of leafTexts) {
+          expect(
+            text,
+            `${cardElement?.textContent?.slice(0, 80)} contains double accidental`,
+          ).not.toMatch(/[A-G](?:##|bb)/);
         }
         const diagramCells = Array.from(
           container.querySelectorAll<HTMLElement>(

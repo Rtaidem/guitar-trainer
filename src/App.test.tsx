@@ -287,6 +287,13 @@ describe('App shell and navigation', () => {
     expect(
       screen.getByRole('region', { name: 'Тональность Bb' }),
     ).toBeInTheDocument();
+    const progressions = screen.getByRole('region', {
+      name: 'Типовые прогрессии',
+    });
+    expect(
+      within(progressions).getByRole('article', { name: 'I–V–vi–IV' }),
+    ).toHaveTextContent('Bb–F–Gm–Eb');
+    expect(progressions).not.toHaveTextContent(/A#|E#|##/);
   });
 
   it('shows the install button only when the browser offers installation', () => {

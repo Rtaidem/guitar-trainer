@@ -14,7 +14,9 @@ import {
   getModeFromParentMajor,
   getModeParentMajor,
   getScaleDefinition,
+  getScaleForPitchClass,
   isModeId,
+  notePitchClass,
   notesEqual,
   type ScaleId,
   type SpelledNote,
@@ -43,6 +45,43 @@ function getScaleCard(scaleId: ScaleId): ScaleCard {
   return card;
 }
 
+interface ReferenceScale {
+  readonly notes: readonly SpelledNote[];
+  readonly enharmonicTonic: SpelledNote | null;
+}
+
+/**
+ * Builds the reference scale for the same-tonic context. When the theoretical
+ * spelling would contain double accidentals (for example D# Ionian), shows
+ * the enharmonically equivalent spelling without doubles.
+ */
+function getReferenceScale(
+  tonic: SpelledNote,
+  scaleId: ScaleId,
+): ReferenceScale {
+  const direct = buildScale(tonic, scaleId);
+  if (direct.every((note) => Math.abs(note.accidental) <= 1)) {
+    return { notes: direct, enharmonicTonic: null };
+  }
+  const best = getScaleForPitchClass(notePitchClass(tonic), scaleId);
+  return { notes: best.notes, enharmonicTonic: best.tonic };
+}
+
+function formatReferenceScaleHint(
+  scaleName: string,
+  tonic: SpelledNote,
+  reference: ReferenceScale,
+): string {
+  if (reference.enharmonicTonic) {
+    return `${scaleName} от той же высоты (энгармонически ${formatNote(
+      reference.enharmonicTonic,
+    )}): ${reference.notes.map(formatNote).join('–')}.`;
+  }
+  return `${scaleName} от тоники ${formatNote(tonic)}: ${reference.notes
+    .map(formatNote)
+    .join('–')}.`;
+}
+
 export function ModesScreen({
   selectedTonic,
   selectedScaleId,
@@ -56,7 +95,8 @@ export function ModesScreen({
   const card = getScaleCard(selectedScaleId);
   const definition = getScaleDefinition(selectedScaleId);
   const details = buildScaleDetails(tonic, selectedScaleId);
-  const ionianNotes = buildScale(tonic, 'ionian');
+  const ionianReference = getReferenceScale(tonic, 'ionian');
+  const aeolianReference = getReferenceScale(tonic, 'aeolian');
   const modeId = isModeId(selectedScaleId) ? selectedScaleId : null;
   const alterations = modeId ? getModeAlterations(modeId) : [];
   const parentMajor = modeId ? getModeParentMajor(tonic, modeId) : null;
@@ -179,9 +219,7 @@ export function ModesScreen({
                     <p>Ступени совпадают с ионийским ладом.</p>
                   )}
                   <p className="hint">
-                    {`Ионийский от тоники ${tonicName}: ${ionianNotes
-                      .map(formatNote)
-                      .join('–')}.`}
+                    {formatReferenceScaleHint('Ионийский', tonic, ionianReference)}
                   </p>
                 </>
               ) : (
@@ -197,16 +235,15 @@ export function ModesScreen({
                       : 'Убраны ступени 2 и b6 эолийского лада: остаются 1, b3, 4, 5 и b7.'}
                   </p>
                   <p className="hint">
-                    {selectedScaleId === 'majorPentatonic'
-                      ? `Ионийский от тоники ${tonicName}: ${ionianNotes
-                          .map(formatNote)
-                          .join('–')}.`
-                      : `Эолийский от тоники ${tonicName}: ${buildScale(
-                          tonic,
-                          'aeolian',
-                        )
-                          .map(formatNote)
-                          .join('–')}.`}
+                    {formatReferenceScaleHint(
+                      selectedScaleId === 'majorPentatonic'
+                        ? 'Ионийский'
+                        : 'Эолийский',
+                      tonic,
+                      selectedScaleId === 'majorPentatonic'
+                        ? ionianReference
+                        : aeolianReference,
+                    )}
                   </p>
                 </>
               )}
@@ -242,6 +279,10 @@ export function ModesScreen({
 
         <section className="scale-applications" aria-label="Применения">
           <h3>Применения</h3>
+          <p className="hint">
+            Обороты записаны римскими цифрами; аккорды приведены как пример для
+            тоники C.
+          </p>
           <div className="application-list">
             {card.applications.map((application) => (
               <article

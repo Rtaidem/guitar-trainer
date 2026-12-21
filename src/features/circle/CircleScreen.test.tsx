@@ -318,6 +318,14 @@ describe('CircleScreen', () => {
     expect(
       screen.queryByRole('region', { name: 'Тональность A#' }),
     ).not.toBeInTheDocument();
+    const progressions = screen.getByRole('region', {
+      name: 'Типовые прогрессии',
+    });
+    const firstProgression = within(progressions).getByRole('article', {
+      name: 'I–V–vi–IV',
+    });
+    expect(within(firstProgression).getByText('Bb–F–Gm–Eb')).toBeInTheDocument();
+    expect(progressions).not.toHaveTextContent(/A#|E#|D#/);
     first.unmount();
 
     renderCircle('C#');

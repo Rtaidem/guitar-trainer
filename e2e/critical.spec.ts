@@ -54,6 +54,38 @@ test.describe('Critical scenarios', () => {
     await expect(page.getByText('Тоника Gb')).toBeVisible();
   });
 
+  test('keeps enharmonic spellings consistent between modes and the circle', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await gotoSection(page, 'Лады');
+    await page
+      .getByRole('group', { name: 'Звукоряд' })
+      .getByRole('button', { name: 'Фригийский', exact: true })
+      .click();
+    await page
+      .getByRole('group', { name: 'Тоника' })
+      .getByRole('button', { name: 'A#', exact: true })
+      .click();
+
+    const contexts = page.getByRole('region', {
+      name: 'Два контекста получения',
+    });
+    const sameTonic = contexts.getByRole('region', {
+      name: 'От той же тоники',
+    });
+    await expect(sameTonic).toContainText('энгармонически Bb');
+    await expect(sameTonic).not.toContainText('##');
+    await expect(page.locator('.scale-card')).not.toContainText('##');
+
+    await gotoSection(page, 'Круг');
+    const panel = page.getByRole('region', { name: 'Тональность Bb' });
+    await expect(
+      panel.getByRole('article', { name: 'I–V–vi–IV' }),
+    ).toContainText('Bb–F–Gm–Eb');
+    await expect(panel).not.toContainText(/A#|E#|##/);
+  });
+
   test('lessons: reveals answers, tracks progress and restores it after reload', async ({
     page,
   }) => {

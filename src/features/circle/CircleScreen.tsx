@@ -226,7 +226,7 @@ export function CircleScreen({
           <section className="progressions" aria-label="Типовые прогрессии">
             <h3>Типовые прогрессии</h3>
             {PROGRESSION_CATALOG.map((entry) => {
-              const progression = getProgression(selectedTonic, entry.id);
+              const progression = getProgression(circleTonic, entry.id);
               return (
                 <article
                   key={entry.id}
