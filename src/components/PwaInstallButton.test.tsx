@@ -109,4 +109,23 @@ describe('PwaInstallButton', () => {
       ).not.toBeInTheDocument();
     });
   });
+
+  it('stays hidden in the native runtime even if beforeinstallprompt fires', () => {
+    const scopedWindow = window as Window & {
+      Capacitor?: { isNativePlatform?: () => boolean };
+    };
+    scopedWindow.Capacitor = { isNativePlatform: () => true };
+    try {
+      render(<PwaInstallButton />);
+
+      const { event } = createInstallPromptEvent();
+      fireEvent(window, event);
+
+      expect(
+        screen.queryByRole('button', { name: 'Установить приложение' }),
+      ).not.toBeInTheDocument();
+    } finally {
+      delete scopedWindow.Capacitor;
+    }
+  });
 });

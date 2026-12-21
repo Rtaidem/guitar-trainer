@@ -20,6 +20,50 @@ interface WebAppManifest {
   readonly icons: readonly ManifestIcon[];
 }
 
+test('skips the service worker and install button in the Capacitor native runtime', async ({
+  page,
+}) => {
+  const swRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/sw.js') {
+      swRequests.push(request.url());
+    }
+  });
+  await page.addInitScript(() => {
+    // Capacitor 9 exposes the Android bridge before the web bundle runs.
+    (window as unknown as { androidBridge?: unknown }).androidBridge = {};
+  });
+
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+
+  const registrations = await page.evaluate(async () => {
+    if (!('serviceWorker' in navigator)) {
+      return -1;
+    }
+    const existing = await navigator.serviceWorker.getRegistrations();
+    return existing.length;
+  });
+  expect(registrations).toBe(0);
+  expect(swRequests).toEqual([]);
+
+  await page.evaluate(() => {
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(event, {
+      prompt: () => Promise.resolve(),
+      userChoice: Promise.resolve({ outcome: 'accepted', platform: 'web' }),
+    });
+    window.dispatchEvent(event);
+  });
+  await expect(
+    page.getByRole('button', { name: 'Установить приложение' }),
+  ).toHaveCount(0);
+
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Круг' }),
+  ).toBeVisible();
+});
+
 test.describe('PWA and offline', () => {
   test('serves a valid manifest with local PNG icons', async ({
     page,
@@ -76,6 +120,11 @@ test.describe('PWA and offline', () => {
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
       'content',
       manifest.theme_color,
+    );
+
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      'content',
+      /viewport-fit=cover/,
     );
   });
 

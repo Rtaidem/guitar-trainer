@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNativePlatform } from '../lib/platform';
 import { Button } from './ui/Button';
 
 interface BeforeInstallPromptEvent extends Event {
@@ -22,6 +23,9 @@ export function PwaInstallButton() {
     useState<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
+    if (isNativePlatform()) {
+      return;
+    }
     const handleBeforeInstallPrompt = (event: Event): void => {
       if (!isInstallPromptEvent(event)) {
         return;

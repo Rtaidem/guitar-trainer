@@ -1,8 +1,8 @@
 # Круг гитариста
 
-Офлайн-приложение для гитаристов: интерактивный кварто-квинтовый круг, уроки «как играть по кругу», справочник ладов с аппликатурами, интерактивный гриф и метроном. Устанавливаемая PWA; Android-APK из той же кодовой базы запланирован на этап 6 (TypeScript, React, Vite, Capacitor).
+Офлайн-приложение для гитаристов: интерактивный кварто-квинтовый круг, уроки «как играть по кругу», справочник ладов с аппликатурами, интерактивный гриф и метроном. Устанавливаемая PWA и Android-приложение (Capacitor) из одной кодовой базы (TypeScript, React, Vite, Capacitor).
 
-**Текущая стадия: этапы 1–5 приняты оркестратором 2026-12-21; следующий — этап 6 «Android APK (Capacitor)».** Работают оболочка с пятью разделами (нижняя навигация на мобильном, боковая на десктопе), тёмная тема с древесно-янтарным акцентом, интерактивный круг с деталями тональности и переключателем F#/Gb, раздел «Как играть» с уроками, заданиями и сохраняемым прогрессом, справочник-тренажёр «Лады» (9 звукорядов, тоника, формула, ноты, два контекста получения, применения, аппликатуры), интерактивный «Гриф» (96 позиций, подсветка лада, тоника цветом и формой, «ноты/ступени», выбор позиции, клавиатура и тач), метроном на Web Audio API (40–240 BPM, tap tempo, 2/4, 3/4, 4/4, 6/8, акцент, громкость, визуальные доли, lookahead-планировщик), а также PWA с локальными иконками, precache, офлайн-работой, уведомлением об обновлении и кнопкой установки. Android-сборка (Capacitor) ещё не начата.
+**Текущая стадия: этапы 1–5 приняты оркестратором 2026-12-21; этап 6 «Android APK (Capacitor)» выполнен и ожидает проверки оркестратора; следующий — этап 7.** Работают оболочка с пятью разделами (нижняя навигация на мобильном, боковая на десктопе), тёмная тема с древесно-янтарным акцентом, интерактивный круг с деталями тональности и переключателем F#/Gb, раздел «Как играть» с уроками, заданиями и сохраняемым прогрессом, справочник-тренажёр «Лады» (9 звукорядов, тоника, формула, ноты, два контекста получения, применения, аппликатуры), интерактивный «Гриф» (96 позиций, подсветка лада, тоника цветом и формой, «ноты/ступени», выбор позиции, клавиатура и тач), метроном на Web Audio API (40–240 BPM, tap tempo, 2/4, 3/4, 4/4, 6/8, акцент, громкость, визуальные доли, lookahead-планировщик), PWA с локальными иконками, precache, офлайн-работой, уведомлением об обновлении и кнопкой установки, а также Android-приложение на Capacitor с собственной иконкой, splash-экраном, тёмной темой без белой вспышки, обработкой кнопки «Назад» и сборкой debug APK.
 
 ## Документы
 
@@ -18,6 +18,7 @@
 | [`docs/reports/phase-3-circle-lessons.md`](docs/reports/phase-3-circle-lessons.md) | Отчёт по этапу 3 |
 | [`docs/reports/phase-4-modes-fretboard.md`](docs/reports/phase-4-modes-fretboard.md) | Отчёт по этапу 4 |
 | [`docs/reports/phase-5-metronome-pwa.md`](docs/reports/phase-5-metronome-pwa.md) | Отчёт по этапу 5 |
+| [`docs/reports/phase-6-android-apk.md`](docs/reports/phase-6-android-apk.md) | Отчёт по этапу 6 |
 | [`docs/reports/TEMPLATE.md`](docs/reports/TEMPLATE.md) | Шаблон отчёта этапа |
 
 ## Стек
@@ -29,7 +30,7 @@
 - E2E: `@playwright/test` 1.66.1 (Chromium), production-preview через `vite preview`.
 - Линтер: ESLint 10 (flat config), typescript-eslint, eslint-plugin-react-hooks.
 - Версии зависимостей зафиксированы в `package.json` и `package-lock.json`.
-- Capacitor и Android-платформа подключаются на этапе 6 согласно плану.
+- Android: Capacitor 9.2.0 (`@capacitor/core`, `@capacitor/cli`, `@capacitor/android`), `@capacitor/app` 9.0.3 (кнопка «Назад»), Android Gradle Plugin 9.4.1 и Gradle 9.8.2 (генерируются Capacitor), Java 21, `minSdk 26`, `compileSdk/targetSdk 37`.
 
 ## Запуск и проверки
 
@@ -49,13 +50,59 @@ npm run test:e2e       # build + Playwright на production-preview (127.0.0.1:4
 
 Для E2E один раз установите браузер: `npx playwright install chromium` (кэш `ms-playwright`). Конфигурация Playwright запускает `vite preview --host 127.0.0.1 --port 4173 --strictPort` и прогоняет сценарии на двух viewport: 360×800 и 1280×800.
 
+### Android-сборка (Windows/PowerShell)
+
+Требования: Java 21 (`JAVA_HOME` или `java` в `PATH`), Android SDK с платформами `android-37.0` и `build-tools/37.0.0` (Capacitor 9.2.0 использует `compileSdk 37`; при необходимости установите через `sdkmanager --install "platforms/android-37.0" "build-tools/37.0.0"`). Путь к SDK задаётся в `android/local.properties` (файл в `.gitignore`):
+
+```properties
+sdk.dir=C\:\\Users\\<user>\\AppData\\Local\\Android\\Sdk
+```
+
+Альтернатива — переменные `ANDROID_HOME`/`ANDROID_SDK_ROOT` на время сборки.
+
+```powershell
+npm run build                          # web-бандл в dist/
+npx cap sync android                   # копирует dist/ и конфиг в android/
+cd android
+.\gradlew.bat assembleDebug            # debug APK
+# результат: android\app\build\outputs\apk\debug\app-debug.apk
+```
+
+Если `JAVA_HOME` не задан, перед Gradle выполните `$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"`. В этом окружении Gradle также скачивает wrapper 9.8.2 и зависимости AGP из сети при первой сборке.
+
+Установка на устройство/эмулятор и запуск:
+
+```powershell
+adb devices
+adb install -r android\app\build\outputs\apk\debug\app-debug.apk
+adb shell am start -n ru.guitarcircle.app/.MainActivity
+```
+
+### Release-подпись (выполняется пользователем, ключи не коммитятся)
+
+Debug APK подписывается автоматически отладочным ключом. Для release-сборки создайте собственный upload-keystore вне репозитория или в игнорируемом пути (`*.keystore`, `*.jks` и `keystore.properties` в `.gitignore`):
+
+```powershell
+keytool -genkeypair -v -keystore release.keystore -alias guitar-circle `
+  -keyalg RSA -keysize 2048 -validity 10000
+npm run build
+npx cap sync android
+npx cap build android --androidreleasetype APK `
+  --keystorepath release.keystore --keystorealias guitar-circle `
+  --keystorepass "<пароль>" --keystorealiaspass "<пароль>"
+```
+
+Для Google Play используйте `--androidreleasetype AAB`. Пароли, `release.keystore`/`.jks`, `keystore.properties` и `android/local.properties` не коммитьте. Публикация в Google Play и release-подпись без ключей пользователя в этап 6 не входят.
+
 ## Структура проекта
 
 ```text
-index.html                    — HTML-оболочка Vite (язык ru, локальные иконки)
+index.html                    — HTML-оболочка Vite (язык ru, локальные иконки, viewport-fit=cover)
 vite.config.ts                — React, VitePWA (manifest, Workbox, precache) и Vitest
+capacitor.config.ts           — Capacitor: appId ru.guitarcircle.app, appName «Круг гитариста», webDir dist, тёмный фон, SystemBars
 playwright.config.ts          — Playwright: проекты 360×800 и 1280×800, preview-сервер
 e2e/                          — E2E: PWA/офлайн, критические сценарии, адаптивность, диагностика сети и консоли
+android/                      — нативная Android-платформа Capacitor (Gradle, MainActivity, иконки, splash, тема)
 public/icons/                 — локальные иконки PWA: icon-192.png, icon-512.png, icon-maskable-512.png
 src/
   main.tsx                    — точка входа React (StrictMode + createRoot)
@@ -91,7 +138,12 @@ src/
   lib/
     sections.ts               — описание 5 разделов и тип SectionId
     scaleSelection.ts         — выбор тоники по высотам, равноправные написания, нормализация
+    navigationHistory.ts      — история разделов для кнопки «Назад» (возврат к предыдущему разделу/кругу)
+    platform.ts               — определение native-режима Capacitor (window.Capacitor/androidBridge)
     storage.ts                — версионированный localStorage-прогресс с fallback в память
+  native/
+    nativeBridge.ts           — регистрация аппаратной кнопки «Назад» Android через @capacitor/app
+    useNativeBackButton.ts    — React-хук для native-кнопки «Назад»
   test/setup.ts               — настройка Vitest + jest-dom + cleanup RTL
   domain/music/               — чистое ядро теории музыки без React
     notes.ts, scales.ts, keySignature.ts, circle.ts, chords.ts, fretboard.ts, index.ts, *.test.ts
@@ -140,6 +192,16 @@ docs/                         — спецификация, план, журна
 - **Установка:** кнопка «Установить приложение» появляется только после события `beforeinstallprompt` и использует `prompt()`/`userChoice`; без события кнопка не отображается. После `appinstalled` или выбора пользователя кнопка скрывается.
 - **Офлайн:** после первой загрузки приложение полностью работает без сети, включая перезагрузку страницы и навигацию по всем пяти разделам; проверяется Playwright-сценарием с `context.setOffline(true)`.
 
+## Android-приложение и APK (этап 6)
+
+- **Конфигурация:** `capacitor.config.ts` — `appId: ru.guitarcircle.app`, `appName: «Круг гитариста»`, `webDir: dist`, `backgroundColor: #12100e`, встроенный плагин `SystemBars` (`insetsHandling: native`, `initialViewportFitValueHint: cover`, `style: DARK`) для светло-текстовых системных иконок на тёмном фоне и корректных safe-area отступов; `index.html` использует `viewport-fit=cover`, а CSS уже учитывает `env(safe-area-inset-top/bottom)`.
+- **Native-режим:** `src/lib/platform.ts` определяет Capacitor native по `window.Capacitor.isNativePlatform()` или `window.androidBridge` (Capacitor 9). В native-режиме `PwaInstallButton` не подписывается на `beforeinstallprompt` и не показывается, а `pwaClient` пропускает регистрацию service worker; web-сборка при этом сохраняет PWA и офлайн. Проверено unit/RTL-тестами и Playwright-сценарием с `window.androidBridge = {}`.
+- **Кнопка «Назад»:** `@capacitor/app` слушает `backButton` в native-режиме; `navigationHistory` возвращает к предыдущему разделу (или к «Кругу»), а на «Круге» без истории приложение закрывается через `App.exitApp()`. В web-режиме слушатель не регистрируется.
+- **Иконки и splash:** адаптивная иконка `android/app/src/main/res/drawable/ic_launcher_foreground.xml` (янтарное кольцо с точкой на тёмном фоне `#12100e`, в безопасной зоне адаптивной иконки), legacy-иконки `mipmap-*/ic_launcher(.round).png` в стиле PWA-иконки (48–192 px), splash `res/drawable/splash.xml` и тема `AppTheme.NoActionBarLaunch` с тёмным фоном и логотипом; тема `AppTheme` задаёт тёмные `windowBackground`, статус-бар и навигационную панель без белой вспышки.
+- **Разрешения:** в `AndroidManifest.xml` остаётся только шаблонное `android.permission.INTERNET` (нужно Capacitor WebView для загрузки локального origin через встроенный local server; само приложение сетевых запросов не делает — проверяется E2E) и автоматически добавляемое AndroidX сигнатурное `ru.guitarcircle.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Микрофон, камера, геолокация, хранилище и другие опасные разрешения не запрашиваются.
+- **Сборка:** `npm run build` → `npx cap sync android` → `android\gradlew.bat assembleDebug`; артефакт — `android/app/build/outputs/apk/debug/app-debug.apk` (путь, размер и SHA-256 фиксируются в отчёте этапа 6). `android/local.properties` не коммитится.
+- **Smoke-тест на устройстве/эмуляторе:** в окружении сборки нет подключённых устройств (`adb devices` пуст), AVD и пакета эмулятора нет, поэтому установка и запуск APK на Android не проверялись; команды установки приведены выше и в отчёте этапа 6.
+
 ## Статус этапов
 
 | № | Этап | Статус |
@@ -149,7 +211,7 @@ docs/                         — спецификация, план, журна
 | 3 | Оболочка, круг и уроки | принят |
 | 4 | Лады и интерактивный гриф | принят |
 | 5 | Метроном и PWA-офлайн | принят |
-| 6 | Android APK (Capacitor) | не начат |
+| 6 | Android APK (Capacitor) | на проверке |
 | 7 | Финальная приёмка | не начат |
 
 Актуальные статусы ведёт оркестратор в `docs/PLAN.md` и `docs/PROGRESS.md`.

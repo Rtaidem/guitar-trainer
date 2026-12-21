@@ -1,6 +1,22 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+
+const nativeBackMocks = vi.hoisted(() => ({
+  handler: undefined as (() => boolean) | undefined,
+}));
+
+vi.mock('./native/useNativeBackButton', () => ({
+  useNativeBackButton: (handler: () => boolean) => {
+    nativeBackMocks.handler = handler;
+  },
+}));
 
 function getNav() {
   return screen.getByRole('navigation', { name: 'Разделы приложения' });
@@ -175,6 +191,40 @@ describe('App shell and navigation', () => {
     const diagram = getDiagram();
     expect(diagram).toHaveAccessibleName('Гриф: Gb, Ионийский');
     expect(getCell(diagram, 2, 0)).toHaveTextContent('Cb');
+  });
+
+  it('handles the native back button: returns to the previous section, then exits from the circle', () => {
+    render(<App />);
+
+    const pressBack = (): boolean => {
+      let handled = false;
+      act(() => {
+        handled = nativeBackMocks.handler?.() ?? false;
+      });
+      return handled;
+    };
+
+    expect(nativeBackMocks.handler).toBeTypeOf('function');
+    expect(pressBack()).toBe(false);
+
+    fireEvent.click(getNavButton('Как играть'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Как играть' }),
+    ).toBeInTheDocument();
+    expect(pressBack()).toBe(true);
+    expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(getNavButton('Лады'));
+    fireEvent.click(getNavButton('Гриф'));
+    expect(pressBack()).toBe(true);
+    expect(getNavButton('Лады')).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeInTheDocument();
+
+    expect(pressBack()).toBe(true);
+    expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
+    expect(pressBack()).toBe(false);
   });
 
   it('opens the fretboard from a mode card with its tonic and scale', () => {

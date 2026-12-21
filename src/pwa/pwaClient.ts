@@ -35,24 +35,12 @@ export interface PwaClient {
   readonly dispose: () => void;
 }
 
-type CapacitorGlobal = {
-  readonly Capacitor?: {
-    readonly isNativePlatform?: () => boolean;
-  };
-};
-
-function isNativeRuntime(): boolean {
-  if (typeof window === 'undefined') {
-    return false;
-  }
-  const scopedWindow = window as Window & CapacitorGlobal;
-  return scopedWindow.Capacitor?.isNativePlatform?.() === true;
-}
+import { isNativePlatform } from '../lib/platform';
 
 export function getPwaEnvironment(): PwaEnvironment {
   return {
     isProduction: import.meta.env.PROD,
-    isNative: isNativeRuntime(),
+    isNative: isNativePlatform(),
     hasServiceWorker:
       typeof navigator !== 'undefined' && 'serviceWorker' in navigator,
   };

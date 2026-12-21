@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
 import type { LessonId } from './content';
 import {
@@ -11,14 +11,24 @@ import { FretboardScreen } from './features/fretboard/FretboardScreen';
 import { LessonsScreen } from './features/lessons/LessonsScreen';
 import { MetronomeScreen } from './features/metronome/MetronomeScreen';
 import { ModesScreen } from './features/modes/ModesScreen';
+import {
+  goBack,
+  INITIAL_NAVIGATION_STATE,
+  navigateTo,
+  type NavigationState,
+} from './lib/navigationHistory';
 import type { SectionId } from './lib/sections';
 import { createProgressStore } from './lib/storage';
+import { useNativeBackButton } from './native/useNativeBackButton';
 import { PwaNotices } from './pwa/PwaNotices';
 import { usePwaUpdates } from './pwa/usePwaUpdates';
 
 export function App() {
   const progressStore = useMemo(() => createProgressStore(), []);
-  const [activeSection, setActiveSection] = useState<SectionId>('circle');
+  const [navigation, setNavigation] = useState<NavigationState>(
+    INITIAL_NAVIGATION_STATE,
+  );
+  const navigationRef = useRef<NavigationState>(INITIAL_NAVIGATION_STATE);
   const [selectedTonic, setSelectedTonic] = useState<SpelledNote>(() =>
     parseNote('C'),
   );
@@ -27,6 +37,29 @@ export function App() {
     readonly LessonId[]
   >(() => progressStore.load().completedLessonIds);
   const pwaUpdates = usePwaUpdates();
+
+  const commitNavigation = (next: NavigationState): void => {
+    navigationRef.current = next;
+    setNavigation(next);
+  };
+
+  const navigate = (section: SectionId): void => {
+    const current = navigationRef.current;
+    const next = navigateTo(current, section);
+    if (next !== current) {
+      commitNavigation(next);
+    }
+  };
+
+  useNativeBackButton(() => {
+    const result = goBack(navigationRef.current);
+    if (result.handled) {
+      commitNavigation(result.state);
+    }
+    return result.handled;
+  });
+
+  const activeSection = navigation.activeSection;
 
   const handleToggleLessonCompleted = (
     lessonId: LessonId,
@@ -41,7 +74,7 @@ export function App() {
     tonic: SpelledNote,
   ): void => {
     setSelectedTonic(tonic);
-    setActiveSection(section);
+    navigate(section);
   };
 
   const handleOpenFretboard = (
@@ -50,7 +83,7 @@ export function App() {
   ): void => {
     setSelectedTonic(tonic);
     setSelectedScaleId(scaleId);
-    setActiveSection('fretboard');
+    navigate('fretboard');
   };
 
   let content;
@@ -101,7 +134,7 @@ export function App() {
         onDismissRefresh={pwaUpdates.dismissNeedRefresh}
         onDismissOffline={pwaUpdates.dismissOfflineReady}
       />
-      <AppShell activeSection={activeSection} onNavigate={setActiveSection}>
+      <AppShell activeSection={activeSection} onNavigate={navigate}>
         {content}
       </AppShell>
     </>
