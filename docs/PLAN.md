@@ -35,11 +35,11 @@
 | 3 | Оболочка, круг и уроки | `/phase-3` | принят | `docs/reports/phase-3-circle-lessons.md` | `2fcdd9b`, `8c36546` |
 | 4 | Лады и интерактивный гриф | `/phase-4` | принят | `docs/reports/phase-4-modes-fretboard.md` | `218c974`, `97c0ac9` |
 | 5 | Метроном и PWA-офлайн | `/phase-5` | принят | `docs/reports/phase-5-metronome-pwa.md` | `c39e343`, `693c339` |
-| 6 | Android APK (Capacitor) | `/phase-6` | не начат | `docs/reports/phase-6-android-apk.md` | — |
+| 6 | Android APK (Capacitor) | `/phase-6` | принят | `docs/reports/phase-6-android-apk.md` | `5aa07cf`, `61efbaa` |
 | 7 | Финальная приёмка | `/phase-7` | не начат | `docs/reports/phase-7-acceptance.md` | — |
 
-**Текущий фокус:** этап 6 (`/phase-6`).
-**Последнее принятие:** 2026-12-21 — этап 5 (`/phase-5`) принят; подробности в `docs/PROGRESS.md`.
+**Текущий фокус:** этап 7 (`/phase-7`).
+**Последнее принятие:** 2026-12-22 — этап 6 (`/phase-6`) принят; подробности в `docs/PROGRESS.md`.
 **Подготовка (вне этапов):** выполнена 2026-12-21 — установлены навыки, созданы план, спецификация, команды и журнал.
 
 ---
@@ -201,11 +201,11 @@
 
 **Задачи:**
 
-- [ ] **P6-01. Capacitor.** Установить `@capacitor/core`, `@capacitor/cli`, `@capacitor/android`; создать `capacitor.config.ts` (`appId: ru.guitarcircle.app`, `appName: Круг гитариста`, `webDir: dist`); добавить Android-платформу. Настроить `android/local.properties` с путём к SDK (файл не коммитить) или переменные окружения на время сборки.
-- [ ] **P6-02. Native-интеграция.** Иконка и splash в стиле приложения; тема/фон без белой вспышки; корректные safe-area/статус-бар; кнопка «Назад»; скрытие PWA-кнопки установки и пропуск регистрации service worker в native-режиме; проверка загрузки локального бандла без сети; ревизия `AndroidManifest.xml` на лишние разрешения.
-- [ ] **P6-03. Сборка APK.** `npm run build` → `npx cap sync android` → `gradlew.bat assembleDebug`; убедиться, что `android/app/build/outputs/apk/debug/app-debug.apk` существует; записать размер и SHA-256.
-- [ ] **P6-04. Smoke-тест на устройстве/эмуляторе.** Если доступен эмулятор или устройство (`adb devices`, список AVD) — установить APK, запустить, проверить 5 разделов, круг, лады, гриф, метроном и работу без сети. Если недоступно — явно написать, что не проверено, и дать команды установки.
-- [ ] **P6-05. Регрессии, README и отчёт.** Web-тесты, build и Playwright-офлайн должны остаться зелёными; README дополнить разделами об Android-сборке, release-подписи, структуре и ограничениях; отчёт по шаблону.
+- [x] **P6-01. Capacitor.** Установить `@capacitor/core`, `@capacitor/cli`, `@capacitor/android`; создать `capacitor.config.ts` (`appId: ru.guitarcircle.app`, `appName: Круг гитариста`, `webDir: dist`); добавить Android-платформу. Настроить `android/local.properties` с путём к SDK (файл не коммитить) или переменные окружения на время сборки.
+- [x] **P6-02. Native-интеграция.** Иконка и splash в стиле приложения; тема/фон без белой вспышки; корректные safe-area/статус-бар; кнопка «Назад»; скрытие PWA-кнопки установки и пропуск регистрации service worker в native-режиме; проверка загрузки локального бандла без сети; ревизия `AndroidManifest.xml` на лишние разрешения.
+- [x] **P6-03. Сборка APK.** `npm run build` → `npx cap sync android` → `gradlew.bat assembleDebug`; убедиться, что `android/app/build/outputs/apk/debug/app-debug.apk` существует; записать размер и SHA-256.
+- [x] **P6-04. Smoke-тест на устройстве/эмуляторе.** Если доступен эмулятор или устройство (`adb devices`, список AVD) — установить APK, запустить, проверить 5 разделов, круг, лады, гриф, метроном и работу без сети. Если недоступно — явно написать, что не проверено, и дать команды установки.
+- [x] **P6-05. Регрессии, README и отчёт.** Web-тесты, build и Playwright-офлайн должны остаться зелёными; README дополнить разделами об Android-сборке, release-подписи, структуре и ограничениях; отчёт по шаблону.
 
 **Не входит в этап:** публикация в Google Play, release-подпись без ключей пользователя, iOS, новые функции.
 
