@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Logs and local files
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+
+# Android / Capacitor secrets and local machine config
+android/local.properties
+*.keystore
+*.jks
+keystore.properties
+.idea/
+.vscode/
