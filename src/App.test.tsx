@@ -10,6 +10,43 @@ function getNavButton(name: string) {
   return within(getNav()).getByRole('button', { name });
 }
 
+function getMain() {
+  return screen.getByRole('main');
+}
+
+function getTonicGroup() {
+  return within(getMain()).getByRole('group', { name: 'Тоника' });
+}
+
+function getScaleGroup() {
+  return within(getMain()).getByRole('group', { name: 'Звукоряд' });
+}
+
+function getDiagram() {
+  return within(getMain()).getByRole('group', { name: /^Гриф: / });
+}
+
+function getNotes() {
+  const list = within(getMain()).getByRole('list', { name: 'Ноты звукоряда' });
+  return within(list)
+    .getAllByRole('listitem')
+    .map((item) => item.querySelector('strong')?.textContent ?? '');
+}
+
+function getCell(
+  container: HTMLElement,
+  stringNumber: number,
+  fret: number,
+): HTMLElement {
+  const cell = container.querySelector<HTMLElement>(
+    `button[data-fretboard-cell][data-string="${stringNumber}"][data-fret="${fret}"]`,
+  );
+  if (!cell) {
+    throw new Error(`Missing cell for string ${stringNumber}, fret ${fret}`);
+  }
+  return cell;
+}
+
 describe('App shell and navigation', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -48,6 +85,18 @@ describe('App shell and navigation', () => {
     expect(getNavButton('Как играть')).toHaveAttribute('aria-current', 'page');
     expect(getNavButton('Круг')).not.toHaveAttribute('aria-current');
 
+    fireEvent.click(getNavButton('Лады'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeInTheDocument();
+    expect(getNavButton('Лады')).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(getNavButton('Гриф'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Гриф' }),
+    ).toBeInTheDocument();
+    expect(getNavButton('Гриф')).toHaveAttribute('aria-current', 'page');
+
     fireEvent.click(getNavButton('Круг'));
     expect(
       screen.getByRole('heading', { level: 1, name: 'Круг' }),
@@ -55,30 +104,11 @@ describe('App shell and navigation', () => {
     expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('shows honest placeholders for sections planned for later stages', () => {
+  it('shows an honest placeholder for the metronome planned for stage 5', () => {
     render(<App />);
 
-    fireEvent.click(getNavButton('Лады'));
-    let main = screen.getByRole('main');
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Лады' }),
-    ).toBeInTheDocument();
-    expect(main).toHaveTextContent(/раздел в разработке/i);
-    expect(main).toHaveTextContent(/этапе 4/i);
-    expect(main).toHaveTextContent('Выбранная тональность: C');
-    expect(within(main).queryByRole('button')).not.toBeInTheDocument();
-
-    fireEvent.click(getNavButton('Гриф'));
-    main = screen.getByRole('main');
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Гриф' }),
-    ).toBeInTheDocument();
-    expect(main).toHaveTextContent(/раздел в разработке/i);
-    expect(main).toHaveTextContent(/этапе 4/i);
-    expect(main).toHaveTextContent('Выбранная тональность: C');
-
     fireEvent.click(getNavButton('Метроном'));
-    main = screen.getByRole('main');
+    const main = getMain();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Метроном' }),
     ).toBeInTheDocument();
@@ -87,7 +117,7 @@ describe('App shell and navigation', () => {
     expect(within(main).queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('passes the selected tonic and spelling to modes and fretboard', () => {
+  it('passes the selected tonic and spelling from the circle to modes and fretboard', () => {
     render(<App />);
 
     fireEvent.click(
@@ -100,10 +130,12 @@ describe('App shell and navigation', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Лады' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveTextContent(
-      'Выбранная тональность: G',
-    );
     expect(getNavButton('Лады')).toHaveAttribute('aria-current', 'page');
+    expect(
+      within(getTonicGroup()).getByRole('button', { name: 'G' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(getNotes()).toEqual(['G', 'A', 'B', 'C', 'D', 'E', 'F#']);
+    expect(within(getMain()).getByText('Тоника G')).toBeInTheDocument();
 
     fireEvent.click(getNavButton('Круг'));
     expect(
@@ -115,18 +147,91 @@ describe('App shell and navigation', () => {
         name: 'F# мажор, относительный минор D#m',
       }),
     );
-    const spelling = screen.getByRole('group', {
+    const keySpelling = screen.getByRole('group', {
       name: 'Написание тональности',
     });
-    fireEvent.click(within(spelling).getByRole('button', { name: 'Gb' }));
+    fireEvent.click(within(keySpelling).getByRole('button', { name: 'Gb' }));
     fireEvent.click(screen.getByRole('button', { name: 'Открыть гриф' }));
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Гриф' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveTextContent(
-      'Выбранная тональность: Gb',
+    expect(getNavButton('Гриф')).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Gb · Ионийский' }),
+    ).toBeInTheDocument();
+    expect(
+      within(getTonicGroup()).getByRole('button', { name: 'Gb' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    const spelling = screen.getByRole('group', { name: 'Написание тоники' });
+    expect(
+      within(spelling).getByRole('button', { name: 'Gb' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    const diagram = getDiagram();
+    expect(diagram).toHaveAccessibleName('Гриф: Gb, Ионийский');
+    expect(getCell(diagram, 2, 0)).toHaveTextContent('Cb');
+  });
+
+  it('opens the fretboard from a mode card with its tonic and scale', () => {
+    render(<App />);
+
+    fireEvent.click(getNavButton('Лады'));
+    fireEvent.click(
+      within(getScaleGroup()).getByRole('button', { name: 'Дорийский' }),
     );
+    fireEvent.click(
+      within(getTonicGroup()).getByRole('button', { name: 'D' }),
+    );
+    expect(getNotes()).toEqual(['D', 'E', 'F', 'G', 'A', 'B', 'C']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть на грифе' }));
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Гриф' }),
+    ).toBeInTheDocument();
+    expect(getNavButton('Гриф')).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'D · Дорийский' }),
+    ).toBeInTheDocument();
+    expect(
+      within(getScaleGroup()).getByRole('button', { name: 'Дорийский' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(getTonicGroup()).getByRole('button', { name: 'D' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    const diagram = getDiagram();
+    expect(diagram).toHaveAccessibleName('Гриф: D, Дорийский');
+    fireEvent.click(getCell(diagram, 6, 10));
+    expect(screen.getByRole('status')).toHaveTextContent('D — 1 ступень');
+    expect(screen.getByRole('status')).toHaveTextContent('тоника');
+  });
+
+  it('shares scale state between modes and fretboard and shows mode-only spellings safely on the circle', () => {
+    render(<App />);
+
+    fireEvent.click(getNavButton('Лады'));
+    fireEvent.click(
+      within(getScaleGroup()).getByRole('button', { name: 'Фригийский' }),
+    );
+    fireEvent.click(
+      within(getTonicGroup()).getByRole('button', { name: 'A#' }),
+    );
+    expect(getNotes()).toEqual(['A#', 'B', 'C#', 'D#', 'E#', 'F#', 'G#']);
+
+    fireEvent.click(getNavButton('Гриф'));
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'A# · Фригийский' }),
+    ).toBeInTheDocument();
+    expect(getDiagram()).toHaveAccessibleName('Гриф: A#, Фригийский');
+
+    fireEvent.click(getNavButton('Круг'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Круг' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: 'Тональность Bb' }),
+    ).toBeInTheDocument();
   });
 
   it('saves lesson progress and restores it after a reload', () => {

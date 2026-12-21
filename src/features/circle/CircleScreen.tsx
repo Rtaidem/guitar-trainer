@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PROGRESSION_CATALOG } from '../../content';
 import {
+  CIRCLE_SLOTS,
   formatNote,
   getCircleEntries,
   getCircleIndexForPitchClass,
@@ -9,6 +10,7 @@ import {
   getKeyInfo,
   getProgression,
   notePitchClass,
+  notesEqual,
   parseNote,
   type CircleDirection,
   type SpelledNote,
@@ -40,6 +42,23 @@ const SPELLING_OPTIONS: readonly { value: 'F#' | 'Gb'; label: string }[] = [
   { value: 'Gb', label: 'Gb' },
 ];
 
+/**
+ * Modes and the fretboard may choose scale-specific spellings (for example
+ * A# Phrygian). The circle only shows standard key spellings, so map such
+ * notes to the circle key of the same pitch class.
+ */
+function normalizeCircleTonic(tonic: SpelledNote): SpelledNote {
+  const known = CIRCLE_SLOTS.some((slot) =>
+    slot.majorSpellings.some((note) => notesEqual(note, tonic)),
+  );
+  if (known) {
+    return tonic;
+  }
+  const slot =
+    CIRCLE_SLOTS[getCircleIndexForPitchClass(notePitchClass(tonic))];
+  return slot.majorSpellings[0];
+}
+
 export function CircleScreen({
   selectedTonic,
   onSelectTonic,
@@ -47,15 +66,16 @@ export function CircleScreen({
 }: CircleScreenProps) {
   const [direction, setDirection] = useState<CircleDirection>('clockwise');
 
+  const circleTonic = normalizeCircleTonic(selectedTonic);
   const selectedIndex = getCircleIndexForPitchClass(
-    notePitchClass(selectedTonic),
+    notePitchClass(circleTonic),
   );
-  const preferFlat = selectedTonic.accidental < 0;
+  const preferFlat = circleTonic.accidental < 0;
   const entries = getCircleEntries(preferFlat ? 'flat' : 'sharp');
   const selectedEntry = entries[selectedIndex];
-  const keyInfo = getKeyInfo(selectedTonic);
-  const diatonicChords = getDiatonicChords(selectedTonic);
-  const step = getCircleStep(selectedTonic, direction);
+  const keyInfo = getKeyInfo(circleTonic);
+  const diatonicChords = getDiatonicChords(circleTonic);
+  const step = getCircleStep(circleTonic, direction);
   const keySignatureStep = step.enharmonicReplacement
     ? `${formatNote(step.next)} (${step.nextSignature.label}; на круге — ${formatNote(step.circleSpelling)}, энгармоническая замена)`
     : `${formatNote(step.next)} (${step.nextSignature.label})`;
@@ -78,13 +98,13 @@ export function CircleScreen({
 
   const selectSector = (index: number): void => {
     if (index === selectedIndex) {
-      onSelectTonic(selectedTonic);
+      onSelectTonic(circleTonic);
       return;
     }
     onSelectTonic(getCircleEntries('sharp')[index].major);
   };
 
-  const spellingValue = selectedTonic.accidental < 0 ? 'Gb' : 'F#';
+  const spellingValue = circleTonic.accidental < 0 ? 'Gb' : 'F#';
 
   return (
     <div className="screen circle-screen">
@@ -131,7 +151,7 @@ export function CircleScreen({
             <div>
               <p className="eyebrow">Выбранная тональность</p>
               <h2 id="key-details-heading">
-                Тональность {formatNote(selectedTonic)}
+                Тональность {formatNote(circleTonic)}
               </h2>
             </div>
             {selectedIndex === 6 ? (
@@ -227,13 +247,13 @@ export function CircleScreen({
           <div className="circle-actions">
             <Button
               variant="primary"
-              onClick={() => onOpenSection('modes', selectedTonic)}
+              onClick={() => onOpenSection('modes', circleTonic)}
             >
               Открыть лады
             </Button>
             <Button
               variant="secondary"
-              onClick={() => onOpenSection('fretboard', selectedTonic)}
+              onClick={() => onOpenSection('fretboard', circleTonic)}
             >
               Открыть гриф
             </Button>

@@ -2,9 +2,15 @@ import { useMemo, useState } from 'react';
 import { AppShell } from './components/AppShell';
 import { SectionPlaceholder } from './components/SectionPlaceholder';
 import type { LessonId } from './content';
-import { parseNote, type SpelledNote } from './domain/music';
+import {
+  parseNote,
+  type ScaleId,
+  type SpelledNote,
+} from './domain/music';
 import { CircleScreen } from './features/circle/CircleScreen';
+import { FretboardScreen } from './features/fretboard/FretboardScreen';
 import { LessonsScreen } from './features/lessons/LessonsScreen';
+import { ModesScreen } from './features/modes/ModesScreen';
 import type { SectionId } from './lib/sections';
 import { createProgressStore } from './lib/storage';
 
@@ -14,6 +20,7 @@ export function App() {
   const [selectedTonic, setSelectedTonic] = useState<SpelledNote>(() =>
     parseNote('C'),
   );
+  const [selectedScaleId, setSelectedScaleId] = useState<ScaleId>('ionian');
   const [completedLessonIds, setCompletedLessonIds] = useState<
     readonly LessonId[]
   >(() => progressStore.load().completedLessonIds);
@@ -34,6 +41,15 @@ export function App() {
     setActiveSection(section);
   };
 
+  const handleOpenFretboard = (
+    tonic: SpelledNote,
+    scaleId: ScaleId,
+  ): void => {
+    setSelectedTonic(tonic);
+    setSelectedScaleId(scaleId);
+    setActiveSection('fretboard');
+  };
+
   let content;
   if (activeSection === 'circle') {
     content = (
@@ -50,12 +66,27 @@ export function App() {
         onToggleLessonCompleted={handleToggleLessonCompleted}
       />
     );
-  } else if (activeSection === 'metronome') {
-    content = <SectionPlaceholder section="metronome" />;
-  } else {
+  } else if (activeSection === 'modes') {
     content = (
-      <SectionPlaceholder section={activeSection} tonic={selectedTonic} />
+      <ModesScreen
+        selectedTonic={selectedTonic}
+        selectedScaleId={selectedScaleId}
+        onSelectTonic={setSelectedTonic}
+        onSelectScale={setSelectedScaleId}
+        onOpenFretboard={handleOpenFretboard}
+      />
     );
+  } else if (activeSection === 'fretboard') {
+    content = (
+      <FretboardScreen
+        selectedTonic={selectedTonic}
+        selectedScaleId={selectedScaleId}
+        onSelectTonic={setSelectedTonic}
+        onSelectScale={setSelectedScaleId}
+      />
+    );
+  } else {
+    content = <SectionPlaceholder section="metronome" />;
   }
 
   return (

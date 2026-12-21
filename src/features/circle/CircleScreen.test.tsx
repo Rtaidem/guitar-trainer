@@ -22,8 +22,8 @@ function renderCircle(initial = 'C') {
     );
   }
 
-  render(<Harness />);
-  return { onOpenSection, onSelectTonic };
+  const view = render(<Harness />);
+  return { onOpenSection, onSelectTonic, unmount: view.unmount };
 }
 
 function sectorName(major: string, minor: string): string {
@@ -308,6 +308,22 @@ describe('CircleScreen', () => {
     fireEvent.keyDown(fSelected, { key: ' ' });
     fireEvent.keyDown(fSelected, { key: 'a' });
     expect(onSelectTonic.mock.calls.length).toBe(callsBeforeActivation + 2);
+  });
+
+  it('normalizes mode-only spellings to circle keys without mixing enharmonics', () => {
+    const first = renderCircle('A#');
+    expect(
+      screen.getByRole('region', { name: 'Тональность Bb' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Тональность A#' }),
+    ).not.toBeInTheDocument();
+    first.unmount();
+
+    renderCircle('C#');
+    expect(
+      screen.getByRole('region', { name: 'Тональность Db' }),
+    ).toBeInTheDocument();
   });
 
   it('passes the selected spelling to the modes and fretboard sections', () => {
