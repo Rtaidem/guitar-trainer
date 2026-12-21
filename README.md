@@ -2,6 +2,17 @@
 
 Офлайн-приложение для гитаристов: интерактивный кварто-квинтовый круг, уроки «как играть по кругу», справочник ладов с аппликатурами, интерактивный гриф и метроном. Устанавливаемая PWA и Android-приложение (Capacitor) из одной кодовой базы (TypeScript, React, Vite, Capacitor).
 
+## Онлайн-версия (PWA) и APK
+
+- **PWA (открыть на телефоне и установить):** <https://rtaidem.github.io/guitar-trainer/>
+- **Репозиторий:** <https://github.com/Rtaidem/guitar-trainer>
+- **APK (debug, v0.1.0):** <https://github.com/Rtaidem/guitar-trainer/releases/latest/download/krug-gitarista-0.1.0-debug.apk>
+- **Релизы:** <https://github.com/Rtaidem/guitar-trainer/releases>
+
+**PWA на Android:** откройте ссылку в Chrome → меню ⋮ → «Установить приложение» (или кнопка «Установить приложение» в шапке, если браузер предложил установку). После первого открытия приложение работает офлайн. Развёрнутый сайт проверен в Chromium: manifest, service worker, офлайн-перезагрузка и все 5 разделов.
+
+**APK:** скачайте файл на Android-телефон, разрешите установку из неизвестных источников и установите. Это debug-сборка (не из Google Play), SHA-256: `D406F99F0D6957C1BCAF5C9A36F30D97804A7F1DFD320221149B2F96725C8CC8`.
+
 **Текущая стадия: все этапы 1–7 приняты оркестратором (этапы 1–5 — 2026-12-21, этапы 6–7 — 2026-12-22); MVP готов.** Работают оболочка с пятью разделами (нижняя навигация на мобильном, боковая на десктопе), тёмная тема с древесно-янтарным акцентом, интерактивный круг с деталями тональности и переключателем F#/Gb, раздел «Как играть» с уроками, заданиями и сохраняемым прогрессом, справочник-тренажёр «Лады» (9 звукорядов, тоника, формула, ноты, два контекста получения, применения, аппликатуры), интерактивный «Гриф» (96 позиций, подсветка лада, тоника цветом и формой, «ноты/ступени», выбор позиции, клавиатура и тач), метроном на Web Audio API (40–240 BPM, tap tempo, 2/4, 3/4, 4/4, 6/8, акцент, громкость, визуальные доли, lookahead-планировщик), PWA с локальными иконками, precache, офлайн-работой, уведомлением об обновлении и кнопкой установки, а также Android-приложение на Capacitor с собственной иконкой, splash-экраном, тёмной темой без белой вспышки, обработкой кнопки «Назад» и сборкой debug APK. Итоги финальной проверки и артефакты — в разделе «Финальная приёмка (этап 7)».
 
 ## Документы
@@ -51,6 +62,18 @@ npm run test:e2e       # build + Playwright на production-preview (127.0.0.1:4
 
 Для E2E один раз установите браузер: `npx playwright install chromium` (кэш `ms-playwright`). Конфигурация Playwright запускает `vite preview --host 127.0.0.1 --port 4173 --strictPort` и прогоняет сценарии на двух viewport: 360×800 и 1280×800.
 
+### Публикация PWA (GitHub Pages)
+
+Сайт публикуется автоматически workflow [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml) при каждом push в `main` (или вручную: Actions → «Deploy PWA to GitHub Pages» → Run workflow). Для подпути `/guitar-trainer/` сборка идёт с `APP_BASE_PATH=/guitar-trainer/`: `basePath.ts` нормализует путь, а Vite и `vite-plugin-pwa` используют его для `base`, `start_url`, `scope` и путей иконок. Без `APP_BASE_PATH` сборка идёт для корня (`/`), как раньше.
+
+Локальная проверка подпути (эмуляция GitHub Pages):
+
+```powershell
+$env:APP_BASE_PATH = "/guitar-trainer/"
+npm run test:e2e   # 24/24 на 360×800 и 1280×800, включая офлайн
+Remove-Item Env:APP_BASE_PATH
+```
+
 ### Android-сборка (Windows/PowerShell)
 
 Требования: Java 21 (`JAVA_HOME` или `java` в `PATH`), Android SDK с платформами `android-37.0` и `build-tools/37.0.0` (Capacitor 9.2.0 использует `compileSdk 37`; при необходимости установите через `sdkmanager --install "platforms/android-37.0" "build-tools/37.0.0"`). Путь к SDK задаётся в `android/local.properties` (файл в `.gitignore`):
@@ -99,10 +122,12 @@ npx cap build android --androidreleasetype APK `
 
 ```text
 index.html                    — HTML-оболочка Vite (язык ru, локальные иконки, viewport-fit=cover)
-vite.config.ts                — React, VitePWA (manifest, Workbox, precache) и Vitest
+basePath.ts                   — нормализация base path: APP_BASE_PATH=/guitar-trainer/ для GitHub Pages, по умолчанию /
+vite.config.ts                — React, VitePWA (manifest, Workbox, precache), base для подпути и Vitest
 capacitor.config.ts           — Capacitor: appId ru.guitarcircle.app, appName «Круг гитариста», webDir dist, тёмный фон, SystemBars
-playwright.config.ts          — Playwright: проекты 360×800 и 1280×800, preview-сервер
-e2e/                          — E2E: PWA/офлайн, критические сценарии, адаптивность, диагностика сети и консоли
+playwright.config.ts          — Playwright: проекты 360×800 и 1280×800, preview-сервер (учитывает APP_BASE_PATH)
+e2e/                          — E2E: PWA/офлайн, критические сценарии, адаптивность, диагностика сети и консоли; работают и для подпути
+.github/workflows/deploy-pages.yml — CI: сборка с APP_BASE_PATH=/guitar-trainer/ и публикация dist/ на GitHub Pages
 android/                      — нативная Android-платформа Capacitor (Gradle, MainActivity, иконки, splash, тема)
 public/icons/                 — локальные иконки PWA: icon-192.png, icon-512.png, icon-maskable-512.png
 src/
@@ -186,7 +211,7 @@ docs/                         — спецификация, план, журна
 
 ## PWA и офлайн (этап 5)
 
-- **Manifest** (`dist/manifest.webmanifest`, генерируется `vite-plugin-pwa`): `name` — «Круг гитариста», `short_name` — «Круг», описание, `start_url: /`, `scope: /`, `display: standalone`, `theme_color: #1a1410`, `background_color: #12100e`, `lang: ru`, иконки 192×192 и 512×512 (`purpose: any`) и maskable 512×512 (`purpose: maskable`).
+- **Manifest** (`dist/manifest.webmanifest`, генерируется `vite-plugin-pwa`): `name` — «Круг гитариста», `short_name` — «Круг», описание, `start_url` и `scope` равны base (`/` по умолчанию; `/guitar-trainer/` при сборке для GitHub Pages), `display: standalone`, `theme_color: #1a1410`, `background_color: #12100e`, `lang: ru`, иконки 192×192 и 512×512 (`purpose: any`) и maskable 512×512 (`purpose: maskable`).
 - **Иконки** — локальные PNG в `public/icons/` в стиле круга с древесно-янтарным акцентом; внешних изображений и шрифтов нет. Maskable-иконка держит рисунок в безопасной зоне.
 - **Service worker** (`dist/sw.js`, Workbox `generateSW`) кэширует оболочку, JS/CSS-ассеты, manifest и все три иконки (precache 10 записей), использует `NavigationRoute` на `index.html` и `cleanupOutdatedCaches`. Регистрация выполняется только в production (`import.meta.env.PROD`), не в native-режиме Capacitor (`Capacitor.isNativePlatform()`/`window.androidBridge`) и только при поддержке `serviceWorker`; в `npm run dev` service worker не регистрируется и dev-сервер работает без него.
 - **Обновление:** `registerType: 'prompt'` — новый service worker не активируется сам и не сбрасывает состояние сессии; при ожидании новой версии показывается баннер «Доступна новая версия приложения» с кнопками «Обновить сейчас» (только по явному действию пользователя перезагружает страницу) и «Позже». После первой установки показывается уведомление «Приложение готово к работе офлайн».

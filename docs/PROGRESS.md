@@ -123,6 +123,15 @@
 - Остаточные риски (вне автоматической проверки): запуск APK и WebView на реальном Android; реальное звучание метронома на акустике; системный диалог установки PWA и полный цикл обновления SW двумя сборками; ручной скринридер/axe. Повторная пересборка APK изменит SHA-256 — хеш нужно обновить в README/отчёте.
 - **Проект завершён:** все этапы 1–7 приняты, план выполнен. Итоговые артефакты: `README.md`, `docs/reports/phase-7-acceptance.md`, `android/app/build/outputs/apk/debug/app-debug.apk`.
 
+### 2026-12-22 — публикация PWA и APK (оркестратор)
+
+- Создан публичный репозиторий **https://github.com/Rtaidem/guitar-trainer** (ветка `main`), код и история отправлены в `origin`.
+- PWA опубликована на GitHub Pages: **https://rtaidem.github.io/guitar-trainer/**. Workflow `.github/workflows/deploy-pages.yml` собирает сайт с `APP_BASE_PATH=/guitar-trainer/` и деплоит `dist/`; запуск на push в `main` завершился успешно.
+- Для подпути добавлены `basePath.ts` и параметризация Vite/PWA-манифеста/E2E (`base`, `start_url`, `scope`, пути иконок, `baseURL` Playwright). Локально: default E2E 24/24 и E2E с `APP_BASE_PATH=/guitar-trainer/` 24/24; `typecheck`, `lint`, 652 unit-теста зелёные.
+- Живая проверка развёрнутой PWA в Chromium (360×800): manifest `start_url=/guitar-trainer/`, SW active `https://rtaidem.github.io/guitar-trainer/sw.js` со scope `/guitar-trainer/`, 10 записей precache, офлайн-перезагрузка `fromServiceWorker=true`, все 5 разделов офлайн, 0 ошибок консоли и сетевых сбоев.
+- Debug APK прикреплён к GitHub Release **v0.1.0**: https://github.com/Rtaidem/guitar-trainer/releases/latest/download/krug-gitarista-0.1.0-debug.apk (SHA-256 `D406F99F0D6957C1BCAF5C9A36F30D97804A7F1DFD320221149B2F96725C8CC8`, 4 808 470 байт). Исходный код приложения не менялся; APK остаётся тем же проверенным артефактом.
+- Инструкция по установке PWA на телефон и ссылки — в шапке `README.md`.
+
 ---
 
 ## 4. Принятые решения
