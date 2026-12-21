@@ -104,7 +104,7 @@ describe('App shell and navigation', () => {
     expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('shows an honest placeholder for the metronome planned for stage 5', () => {
+  it('renders the metronome screen with working transport controls', () => {
     render(<App />);
 
     fireEvent.click(getNavButton('Метроном'));
@@ -112,9 +112,14 @@ describe('App shell and navigation', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Метроном' }),
     ).toBeInTheDocument();
-    expect(main).toHaveTextContent(/раздел в разработке/i);
-    expect(main).toHaveTextContent(/этапе 5/i);
-    expect(within(main).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(main).getByRole('button', { name: 'Старт' })).toBeInTheDocument();
+    expect(
+      within(main).getByRole('slider', { name: 'Темп, BPM' }),
+    ).toHaveValue('120');
+    expect(
+      within(main).getByRole('button', { name: 'Tap tempo' }),
+    ).toBeInTheDocument();
+    expect(main).not.toHaveTextContent(/раздел в разработке/i);
   });
 
   it('passes the selected tonic and spelling from the circle to modes and fretboard', () => {
@@ -231,6 +236,25 @@ describe('App shell and navigation', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('region', { name: 'Тональность Bb' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows the install button only when the browser offers installation', () => {
+    render(<App />);
+
+    expect(
+      screen.queryByRole('button', { name: 'Установить приложение' }),
+    ).not.toBeInTheDocument();
+
+    const event = new Event('beforeinstallprompt', { cancelable: true });
+    Object.assign(event, {
+      prompt: vi.fn(async () => {}),
+      userChoice: Promise.resolve({ outcome: 'accepted', platform: 'web' }),
+    });
+    fireEvent(window, event);
+
+    expect(
+      screen.getByRole('button', { name: 'Установить приложение' }),
     ).toBeInTheDocument();
   });
 

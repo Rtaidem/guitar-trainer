@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { SECTIONS, type SectionId } from '../lib/sections';
+import { PwaInstallButton } from './PwaInstallButton';
 import { SectionIcon } from './SectionIcon';
 
 export interface AppShellProps {
@@ -16,23 +17,34 @@ export function AppShell({
   return (
     <div className="app-layout">
       <header className="app-header">
-        <div className="app-brand">
-          <span className="app-brand__mark" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              focusable="false"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
-          <div>
-            <p className="app-brand__title">Круг гитариста</p>
-            <p className="app-brand__subtitle">Офлайн-тренажёр для гитаристов</p>
+        <div className="app-header__inner">
+          <div className="app-brand">
+            <span className="app-brand__mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                focusable="false"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <circle
+                  cx="12"
+                  cy="12"
+                  r="3"
+                  fill="currentColor"
+                  stroke="none"
+                />
+              </svg>
+            </span>
+            <div>
+              <p className="app-brand__title">Круг гитариста</p>
+              <p className="app-brand__subtitle">
+                Офлайн-тренажёр для гитаристов
+              </p>
+            </div>
           </div>
+          <PwaInstallButton />
         </div>
       </header>
 

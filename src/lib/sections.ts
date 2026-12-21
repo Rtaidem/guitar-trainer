@@ -7,19 +7,3 @@ export const SECTIONS = [
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];
-
-export type PlaceholderSectionId = 'modes' | 'fretboard' | 'metronome';
-
-export const SECTION_TITLES: Readonly<Record<SectionId, string>> = {
-  circle: 'Круг',
-  lessons: 'Как играть',
-  modes: 'Лады',
-  fretboard: 'Гриф',
-  metronome: 'Метроном',
-};
-
-export const PLACEHOLDER_STAGES: Readonly<Record<PlaceholderSectionId, number>> = {
-  modes: 4,
-  fretboard: 4,
-  metronome: 5,
-};

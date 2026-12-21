@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { AppShell } from './components/AppShell';
-import { SectionPlaceholder } from './components/SectionPlaceholder';
 import type { LessonId } from './content';
 import {
   parseNote,
@@ -10,9 +9,12 @@ import {
 import { CircleScreen } from './features/circle/CircleScreen';
 import { FretboardScreen } from './features/fretboard/FretboardScreen';
 import { LessonsScreen } from './features/lessons/LessonsScreen';
+import { MetronomeScreen } from './features/metronome/MetronomeScreen';
 import { ModesScreen } from './features/modes/ModesScreen';
 import type { SectionId } from './lib/sections';
 import { createProgressStore } from './lib/storage';
+import { PwaNotices } from './pwa/PwaNotices';
+import { usePwaUpdates } from './pwa/usePwaUpdates';
 
 export function App() {
   const progressStore = useMemo(() => createProgressStore(), []);
@@ -24,6 +26,7 @@ export function App() {
   const [completedLessonIds, setCompletedLessonIds] = useState<
     readonly LessonId[]
   >(() => progressStore.load().completedLessonIds);
+  const pwaUpdates = usePwaUpdates();
 
   const handleToggleLessonCompleted = (
     lessonId: LessonId,
@@ -86,12 +89,21 @@ export function App() {
       />
     );
   } else {
-    content = <SectionPlaceholder section="metronome" />;
+    content = <MetronomeScreen />;
   }
 
   return (
-    <AppShell activeSection={activeSection} onNavigate={setActiveSection}>
-      {content}
-    </AppShell>
+    <>
+      <PwaNotices
+        needRefresh={pwaUpdates.needRefresh}
+        offlineReady={pwaUpdates.offlineReady}
+        onUpdate={pwaUpdates.applyUpdate}
+        onDismissRefresh={pwaUpdates.dismissNeedRefresh}
+        onDismissOffline={pwaUpdates.dismissOfflineReady}
+      />
+      <AppShell activeSection={activeSection} onNavigate={setActiveSection}>
+        {content}
+      </AppShell>
+    </>
   );
 }

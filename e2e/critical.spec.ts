@@ -1,0 +1,196 @@
+import { expect, test } from './fixtures';
+import { gotoSection } from './helpers';
+
+test.describe('Critical scenarios', () => {
+  test('circle: selects keys, switches direction and spelling, opens modes', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Круг' }),
+    ).toBeVisible();
+
+    await page
+      .getByRole('button', { name: 'G мажор, относительный минор Em' })
+      .click();
+    const panel = page.getByRole('region', { name: 'Тональность G' });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByText('1 диез')).toBeVisible();
+    await expect(panel.getByText('Em', { exact: true }).first()).toBeVisible();
+    await expect(panel.getByText('G–D–Em–C')).toBeVisible();
+
+    await page
+      .getByRole('button', { name: 'Против часовой — кварты вверх' })
+      .click();
+    await expect(
+      panel.getByRole('region', { name: 'Шаг по кругу' }),
+    ).toContainText(/субдоминанта \(IV\)/i);
+
+    const gSector = page.getByRole('button', {
+      name: 'G мажор, относительный минор Em',
+    });
+    await gSector.focus();
+    for (let step = 0; step < 5; step += 1) {
+      await page.keyboard.press('ArrowRight');
+    }
+    const fSharpSector = page.getByRole('button', {
+      name: 'F# мажор, относительный минор D#m',
+    });
+    await expect(fSharpSector).toHaveAttribute('aria-pressed', 'true');
+    const sharpPanel = page.getByRole('region', { name: 'Тональность F#' });
+    await expect(sharpPanel.getByText('6 диезов')).toBeVisible();
+    const spellingGroup = sharpPanel.getByRole('group', {
+      name: 'Написание тональности',
+    });
+    await spellingGroup.getByRole('button', { name: 'Gb' }).click();
+    const flatPanel = page.getByRole('region', { name: 'Тональность Gb' });
+    await expect(flatPanel.getByText('6 бемолей')).toBeVisible();
+    await expect(flatPanel.getByText('Ebm', { exact: true }).first()).toBeVisible();
+
+    await flatPanel.getByRole('button', { name: 'Открыть лады' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeVisible();
+    await expect(page.getByText('Тоника Gb')).toBeVisible();
+  });
+
+  test('lessons: reveals answers, tracks progress and restores it after reload', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await gotoSection(page, 'Как играть');
+    await expect(page.getByText('Пройдено 0 из 8')).toBeVisible();
+
+    await page
+      .getByRole('button', { name: /Зачем нужен кварто-квинтовый круг/ })
+      .click();
+    const exercise = page.getByRole('article', { name: 'Задание 1' });
+    await exercise.getByRole('button', { name: 'Показать ответ' }).click();
+    await expect(exercise.getByText('Am (ля минор)')).toBeVisible();
+    await expect(
+      exercise.getByRole('button', { name: 'Скрыть ответ' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+
+    await page
+      .getByRole('button', { name: 'Отметить урок пройденным' })
+      .click();
+    await expect(page.getByRole('button', { name: 'Урок пройден' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await page.getByRole('button', { name: 'К списку уроков' }).click();
+    await expect(page.getByText('Пройдено 1 из 8')).toBeVisible();
+
+    await page.reload();
+    await gotoSection(page, 'Как играть');
+    await expect(page.getByText('Пройдено 1 из 8')).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: /Зачем нужен кварто-квинтовый круг/ }),
+    ).toContainText('Пройдено');
+  });
+
+  test('modes and fretboard: explores D Dorian and selects a position', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await gotoSection(page, 'Лады');
+
+    const scaleGroup = page.getByRole('group', { name: 'Звукоряд' });
+    await scaleGroup.getByRole('button', { name: 'Дорийский' }).click();
+    const tonicGroup = page.getByRole('group', { name: 'Тоника' });
+    await tonicGroup.getByRole('button', { name: 'D', exact: true }).click();
+    await expect(
+      page.locator('[aria-label="Ноты звукоряда"] strong'),
+    ).toHaveText(['D', 'E', 'F', 'G', 'A', 'B', 'C']);
+
+    await page.getByRole('button', { name: 'Открыть на грифе' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Гриф' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'D · Дорийский' }),
+    ).toBeVisible();
+    const diagram = page.getByRole('group', { name: 'Гриф: D, Дорийский' });
+    await expect(diagram).toBeVisible();
+
+    const cell = diagram.locator(
+      'button[data-fretboard-cell][data-string="6"][data-fret="10"]',
+    );
+    await cell.click();
+    const readout = page.locator('.fretboard-readout');
+    await expect(readout).toContainText('D — 1 ступень');
+    await expect(readout).toContainText('Струна 6, лад 10 · тоника');
+
+    await page
+      .getByRole('group', { name: 'Подписи на грифе' })
+      .getByRole('button', { name: 'Ступени' })
+      .click();
+    await expect(cell).toHaveText('1');
+
+    await page.getByRole('button', { name: 'Сбросить подсветку' }).click();
+    await expect(readout).toContainText('Нажмите на лад');
+    await expect(
+      page.getByRole('button', { name: 'Сбросить подсветку' }),
+    ).toBeDisabled();
+  });
+
+  test('metronome: controls work and visual beats advance in real time', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await gotoSection(page, 'Метроном');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Метроном' }),
+    ).toBeVisible();
+
+    const tempo = page.getByRole('slider', { name: 'Темп, BPM' });
+    await expect(tempo).toHaveValue('120');
+    await tempo.focus();
+    await page.keyboard.press('End');
+    await expect(page.getByText('240 BPM', { exact: true })).toBeVisible();
+
+    const signatureGroup = page.getByRole('group', { name: 'Размер' });
+    await signatureGroup.getByRole('button', { name: '6/8' }).click();
+    const beats = page.getByRole('list', { name: 'Доли такта' });
+    await expect(beats.getByRole('listitem')).toHaveCount(6);
+    await expect(beats.locator('[data-accent="true"]')).toHaveCount(1);
+    await expect(
+      beats.locator('[data-beat-index="0"]'),
+    ).toHaveAttribute('data-accent', 'true');
+
+    const accentButton = page.getByRole('button', {
+      name: 'Акцент на первую долю',
+    });
+    await accentButton.click();
+    await expect(accentButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(beats.locator('[data-accent="true"]')).toHaveCount(0);
+    await accentButton.click();
+    await expect(accentButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(beats.locator('[data-accent="true"]')).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Старт' }).click();
+    await expect(page.getByRole('button', { name: 'Стоп' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expect(page.getByText('Метроном играет')).toBeVisible();
+
+    const activeBeat = page.locator('.metronome-beat[data-active="true"]');
+    await expect(activeBeat).toHaveCount(1);
+    const seen = new Set<string>();
+    for (let attempt = 0; attempt < 25 && seen.size < 2; attempt += 1) {
+      const index = await activeBeat.getAttribute('data-beat-index');
+      if (index !== null) {
+        seen.add(index);
+      }
+      await page.waitForTimeout(60);
+    }
+    expect(seen.size).toBeGreaterThanOrEqual(2);
+
+    await page.getByRole('button', { name: 'Стоп' }).click();
+    await expect(page.getByRole('button', { name: 'Старт' })).toBeVisible();
+    await expect(page.getByText('Метроном остановлен')).toBeVisible();
+    await expect(activeBeat).toHaveCount(0);
+  });
+});
