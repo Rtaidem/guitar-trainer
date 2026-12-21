@@ -56,7 +56,7 @@
   - `tdd-workflow` (16,9 тыс. установок; аудит Snyk: medium — предупреждение о чтении `*.plan.md` как недоверенного входа; навык уже содержит защитные правила, принято);
   - `verification-loop` (15,7 тыс. установок; аудит Snyk: critical — необязательный раздел «Repeated local checks» предлагал скачать сторонний Throng через `mise`/`aqua`). Раздел заменён на использование только локальных проверок проекта; заметка — `~/.agents/skills/verification-loop/LOCAL-HARDENING.md`.
 - Создан проект и документы: `AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/AGENT_COMMANDS.md`, `docs/reports/TEMPLATE.md`, проектные команды `.opencode/commands/phase-1.md` … `phase-7.md`.
-- Инициализирован локальный git-репозиторий; задана локальная identity `OpenCode <opencode@localhost>`; сделан начальный коммит с планировочными документами.
+- Инициализирован локальный git-репозиторий; задана локальная identity `OpenCode <opencode@localhost>`; сделан начальный коммит `fd20902` с планировочными документами. Чат планирования переведён в каталог проекта, чтобы проектные команды и `AGENTS.md` были доступны.
 - Проверено окружение: Node 26.12.1, npm 11.20.0, Java 21, Android SDK с platforms 35/36 и build-tools 36.0.0, `adb.exe` в SDK, `ANDROID_HOME` не задан. Кэш Playwright существует, пригодность браузера проверит этап 5.
 
 ---
