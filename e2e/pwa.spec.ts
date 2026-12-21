@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { gotoSection, waitForServiceWorker } from './helpers';
+import { getBasePath, gotoSection, waitForServiceWorker } from './helpers';
 
 interface ManifestIcon {
   readonly src: string;
@@ -22,10 +22,12 @@ interface WebAppManifest {
 
 test('skips the service worker and install button in the Capacitor native runtime', async ({
   page,
+  baseURL,
 }) => {
+  const swPath = `${getBasePath(baseURL)}sw.js`;
   const swRequests: string[] = [];
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname === '/sw.js') {
+    if (new URL(request.url()).pathname === swPath) {
       swRequests.push(request.url());
     }
   });
@@ -34,7 +36,7 @@ test('skips the service worker and install button in the Capacitor native runtim
     (window as unknown as { androidBridge?: unknown }).androidBridge = {};
   });
 
-  await page.goto('/');
+  await page.goto('./');
   await page.waitForLoadState('networkidle');
 
   const registrations = await page.evaluate(async () => {
@@ -70,7 +72,7 @@ test.describe('PWA and offline', () => {
     request,
     baseURL,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     const manifestHref = await page
       .locator('link[rel="manifest"]')
@@ -85,7 +87,7 @@ test.describe('PWA and offline', () => {
     expect(manifest.name).toBe('Круг гитариста');
     expect(manifest.short_name.length).toBeGreaterThan(0);
     expect(manifest.description.length).toBeGreaterThan(10);
-    expect(manifest.start_url).toBe('/');
+    expect(manifest.start_url).toBe(getBasePath(baseURL));
     expect(manifest.display).toBe('standalone');
     expect(manifest.theme_color).toBe('#1a1410');
     expect(manifest.background_color).toBe('#12100e');
@@ -131,7 +133,7 @@ test.describe('PWA and offline', () => {
   test('registers the service worker and precaches the app shell', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await waitForServiceWorker(page);
 
     const info = await page.evaluate(async () => {
@@ -176,7 +178,7 @@ test.describe('PWA and offline', () => {
     page,
     context,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await waitForServiceWorker(page);
 
     await context.setOffline(true);

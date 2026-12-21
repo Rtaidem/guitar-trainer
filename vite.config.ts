@@ -1,8 +1,13 @@
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import { normalizeBasePath } from './basePath.ts';
+
+// Override for subpath hosting, e.g. APP_BASE_PATH=/guitar-trainer/ for GitHub Pages.
+const base = normalizeBasePath(process.env.APP_BASE_PATH);
 
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -15,26 +20,26 @@ export default defineConfig({
         description:
           'Офлайн-приложение для гитаристов: кварто-квинтовый круг, лады, гриф и метроном.',
         lang: 'ru',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         display: 'standalone',
         theme_color: '#1a1410',
         background_color: '#12100e',
         icons: [
           {
-            src: '/icons/icon-192.png',
+            src: `${base}icons/icon-192.png`,
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-512.png',
+            src: `${base}icons/icon-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-maskable-512.png',
+            src: `${base}icons/icon-maskable-512.png`,
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

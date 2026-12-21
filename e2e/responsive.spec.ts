@@ -16,7 +16,7 @@ test.describe('Responsive layout', () => {
   test('all five sections fit the viewport without horizontal overflow', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     for (const section of SECTIONS) {
       await gotoSection(page, section.label);
@@ -33,7 +33,7 @@ test.describe('Responsive layout', () => {
   test('lesson details and metronome states fit the viewport', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
 
     await gotoSection(page, 'Как играть');
     await page
@@ -56,7 +56,7 @@ test.describe('Responsive layout', () => {
   test('loads every section without external requests or console errors', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     for (const section of SECTIONS) {
       await gotoSection(page, section.label);
       await expect(

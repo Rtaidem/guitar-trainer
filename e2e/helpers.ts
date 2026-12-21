@@ -1,4 +1,9 @@
 import { expect, type Page } from '@playwright/test';
+import { normalizeBasePath } from '../basePath';
+
+export function getBasePath(baseURL: string | undefined): string {
+  return normalizeBasePath(baseURL ? new URL(baseURL).pathname : undefined);
+}
 
 export async function waitForServiceWorker(page: Page): Promise<void> {
   await page.evaluate(async () => {

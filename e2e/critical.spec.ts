@@ -5,7 +5,7 @@ test.describe('Critical scenarios', () => {
   test('circle: selects keys, switches direction and spelling, opens modes', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Круг' }),
     ).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('Critical scenarios', () => {
   test('keeps enharmonic spellings consistent between modes and the circle', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await gotoSection(page, 'Лады');
     await page
       .getByRole('group', { name: 'Звукоряд' })
@@ -89,7 +89,7 @@ test.describe('Critical scenarios', () => {
   test('lessons: reveals answers, tracks progress and restores it after reload', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await gotoSection(page, 'Как играть');
     await expect(page.getByText('Пройдено 0 из 8')).toBeVisible();
 
@@ -125,7 +125,7 @@ test.describe('Critical scenarios', () => {
   test('modes and fretboard: explores D Dorian and selects a position', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await gotoSection(page, 'Лады');
 
     const scaleGroup = page.getByRole('group', { name: 'Звукоряд' });
@@ -170,7 +170,7 @@ test.describe('Critical scenarios', () => {
   test('metronome: controls work and visual beats advance in real time', async ({
     page,
   }) => {
-    await page.goto('/');
+    await page.goto('./');
     await gotoSection(page, 'Метроном');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Метроном' }),
