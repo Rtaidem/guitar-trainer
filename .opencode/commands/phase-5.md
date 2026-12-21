@@ -2,7 +2,7 @@
 description: "Этап 5 — метроном, PWA и офлайн"
 ---
 
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай `AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md` (этап 5), `docs/PROGRESS.md`, `docs/reports/TEMPLATE.md` и отчёты этапов 1–4.
 Загрузи и соблюдай навыки `tdd-workflow` и `verification-loop`.
 

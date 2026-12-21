@@ -4,7 +4,7 @@
 
 ## Как запускать
 
-1. Откройте **новый чат** в каталоге проекта: `C:\Users\Admin\guitar-circle` (в OpenCode каталог проекта можно выбрать при создании сессии или переместить сессию в него).
+1. Откройте **новый чат** в каталоге проекта: `F:\Projects\Guitar-trainer` (в OpenCode каталог проекта можно выбрать при создании сессии или переместить сессию в него).
 2. Убедитесь, что предыдущий этап принят оркестратором (этапы идут строго по порядку; не запускайте два этапа реализации одновременно).
 3. В OpenCode выполните проектную команду `/phase-N` — она подставит нужный промт. Команды лежат в `.opencode/commands/phase-N.md` и видны, когда сессия открыта в каталоге проекта.
 4. Если slash-команды недоступны (другой агент, веб-чат, копирование вручную) — вставьте соответствующий промт из раздела ниже, указав агенту доступ к папке проекта.
@@ -31,7 +31,7 @@
 ### Этап 1 — фундамент и ядро теории
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай AGENTS.md, docs/SPEC.md, docs/PLAN.md (этап 1), docs/PROGRESS.md, docs/reports/TEMPLATE.md.
 Загрузи и соблюдай навыки tdd-workflow и verification-loop.
 
@@ -45,7 +45,7 @@
 ### Этап 2 — учебный контент и аппликатуры
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай AGENTS.md, docs/SPEC.md, docs/PLAN.md (этап 2), docs/PROGRESS.md, docs/reports/TEMPLATE.md и отчёты этапа 1.
 Загрузи и соблюдай навыки tdd-workflow и verification-loop.
 
@@ -59,7 +59,7 @@
 ### Этап 3 — оболочка, круг и уроки
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай AGENTS.md, docs/SPEC.md, docs/PLAN.md (этап 3), docs/PROGRESS.md, docs/reports/TEMPLATE.md и отчёты этапов 1–2.
 Загрузи и соблюдай навыки tdd-workflow и verification-loop.
 
@@ -73,7 +73,7 @@
 ### Этап 4 — лады и интерактивный гриф
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай AGENTS.md, docs/SPEC.md, docs/PLAN.md (этап 4), docs/PROGRESS.md, docs/reports/TEMPLATE.md и отчёты этапов 1–3.
 Загрузи и соблюдай навыки tdd-workflow и verification-loop.
 
@@ -87,7 +87,7 @@
 ### Этап 5 — метроном, PWA и офлайн
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай AGENTS.md, docs/SPEC.md, docs/PLAN.md (этап 5), docs/PROGRESS.md, docs/reports/TEMPLATE.md и отчёты этапов 1–4.
 Загрузи и соблюдай навыки tdd-workflow и verification-loop.
 
@@ -101,7 +101,7 @@
 ### Этап 6 — Android APK (Capacitor)
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай AGENTS.md, docs/SPEC.md, docs/PLAN.md (этап 6), docs/PROGRESS.md, docs/reports/TEMPLATE.md и отчёты этапов 1–5.
 Загрузи и соблюдай навыки tdd-workflow и verification-loop.
 
@@ -115,7 +115,7 @@
 ### Этап 7 — финальная приёмка
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай AGENTS.md, docs/SPEC.md, docs/PLAN.md (этап 7), docs/PROGRESS.md, docs/reports/TEMPLATE.md и отчёты этапов 1–6.
 Загрузи и соблюдай навыки tdd-workflow (для исправлений) и verification-loop.
 
@@ -133,7 +133,7 @@
 Запустите **тот же** этап в новом чате с таким промтом (замените N, название и замечания):
 
 ```text
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Этап N «…» возвращён оркестратором на доработку.
 
 Замечания оркестратора:

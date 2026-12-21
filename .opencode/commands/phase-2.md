@@ -2,7 +2,7 @@
 description: "Этап 2 — учебный контент и аппликатуры"
 ---
 
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай `AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md` (этап 2), `docs/PROGRESS.md`, `docs/reports/TEMPLATE.md` и отчёты этапа 1.
 Загрузи и соблюдай навыки `tdd-workflow` и `verification-loop`.
 

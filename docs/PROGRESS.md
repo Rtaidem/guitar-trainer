@@ -11,7 +11,7 @@
 |------------|----------|
 | Стадия | Планирование завершено; реализация ещё не начата |
 | Текущий этап | — (следующий: этап 1) |
-| Следующая команда | `/phase-1` в новом чате в каталоге `C:\Users\Admin\guitar-circle` |
+| Следующая команда | `/phase-1` в новом чате в каталоге `F:\Projects\Guitar-trainer` |
 | Спецификация | `docs/SPEC.md` — готова |
 | План | `docs/PLAN.md` — готов |
 | Команды этапов | `.opencode/commands/phase-1.md` … `phase-7.md` |
@@ -58,6 +58,11 @@
 - Создан проект и документы: `AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/AGENT_COMMANDS.md`, `docs/reports/TEMPLATE.md`, проектные команды `.opencode/commands/phase-1.md` … `phase-7.md`.
 - Инициализирован локальный git-репозиторий; задана локальная identity `OpenCode <opencode@localhost>`; сделан начальный коммит `fd20902` с планировочными документами. Чат планирования переведён в каталог проекта, чтобы проектные команды и `AGENTS.md` были доступны.
 - Проверено окружение: Node 26.12.1, npm 11.20.0, Java 21, Android SDK с platforms 35/36 и build-tools 36.0.0, `adb.exe` в SDK, `ANDROID_HOME` не задан. Кэш Playwright существует, пригодность браузера проверит этап 5.
+
+### 2026-12-21 — перенос проекта (оркестратор)
+
+- По просьбе пользователя проект перенесён из `C:\Users\Admin\guitar-circle` в `F:\Projects\Guitar-trainer`.
+- Ссылки на каталог проекта в `README.md`, `docs/SPEC.md`, `docs/PLAN.md`, `docs/PROGRESS.md`, `docs/AGENT_COMMANDS.md` и `.opencode/commands/phase-1.md` … `phase-7.md` обновлены на `F:\Projects\Guitar-trainer`. Git-история и локальная identity сохранены.
 
 ---
 

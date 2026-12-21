@@ -2,7 +2,7 @@
 description: "Этап 7 — финальная приёмка"
 ---
 
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай `AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md` (этап 7), `docs/PROGRESS.md`, `docs/reports/TEMPLATE.md` и отчёты этапов 1–6.
 Загрузи и соблюдай навыки `tdd-workflow` (для исправлений) и `verification-loop`.
 

@@ -2,7 +2,7 @@
 description: "Этап 3 — оболочка, интерактивный круг и уроки"
 ---
 
-Ты — агент реализации проекта «Круг гитариста» (C:\Users\Admin\guitar-circle).
+Ты — агент реализации проекта «Круг гитариста» (F:\Projects\Guitar-trainer).
 Прочитай `AGENTS.md`, `docs/SPEC.md`, `docs/PLAN.md` (этап 3), `docs/PROGRESS.md`, `docs/reports/TEMPLATE.md` и отчёты этапов 1–2.
 Загрузи и соблюдай навыки `tdd-workflow` и `verification-loop`.
 
