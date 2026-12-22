@@ -83,7 +83,7 @@ describe('tuning math', () => {
     expect(centsBetween(440, 440)).toBe(0);
     expect(centsBetween(880, 440)).toBeCloseTo(1200, 6);
     expect(centsBetween(220, 440)).toBeCloseTo(-1200, 6);
-    expect(centsBetween(452, 440)).toBeCloseTo(46.99, 1);
+    expect(centsBetween(452, 440)).toBeCloseTo(46.58, 1);
     expect(centsBetween(432, 440)).toBeCloseTo(-31.77, 1);
   });
 
@@ -97,7 +97,7 @@ describe('tuning math', () => {
 
     const detuned = getChromaticReading(452);
     expect(detuned.noteName).toBe('A4');
-    expect(detuned.cents).toBeCloseTo(46.99, 1);
+    expect(detuned.cents).toBeCloseTo(46.58, 1);
 
     expect(getChromaticReading(110).noteName).toBe('A2');
     expect(getChromaticReading(82.41).noteName).toBe('E2');

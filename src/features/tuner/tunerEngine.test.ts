@@ -44,7 +44,10 @@ class FakeAnalyser {
         0.5 * Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
     }
   });
-  constructor(private readonly owner: FakeAudioContext) {}
+  private readonly owner: FakeAudioContext;
+  constructor(owner: FakeAudioContext) {
+    this.owner = owner;
+  }
 }
 
 class FakeSourceNode {

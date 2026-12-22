@@ -115,3 +115,25 @@ export type {
   FretboardString,
   GuitarString,
 } from './fretboard';
+
+export {
+  A4_DEFAULT,
+  A4_MAX,
+  A4_MIN,
+  centsBetween,
+  clampA4,
+  findNearestString,
+  getChromaticReading,
+  getStringFrequency,
+  getStringLabel,
+  getStringReading,
+  midiToFrequency,
+  noteWithOctaveToMidi,
+} from './tunings';
+export type {
+  ChromaticReading,
+  StringReading,
+  TuningInstrument,
+  TuningPreset,
+  TuningString,
+} from './tunings';

@@ -12,6 +12,7 @@ import { FretboardScreen } from './features/fretboard/FretboardScreen';
 import { GuideScreen } from './features/guide/GuideScreen';
 import { MetronomeScreen } from './features/metronome/MetronomeScreen';
 import { ModesScreen } from './features/modes/ModesScreen';
+import { TunerScreen } from './features/tuner/TunerScreen';
 import {
   goBack,
   INITIAL_NAVIGATION_STATE,
@@ -167,8 +168,10 @@ export function App() {
         onSelectScale={handleScaleSelect}
       />
     );
-  } else {
+  } else if (activeSection === 'metronome') {
     content = <MetronomeScreen />;
+  } else {
+    content = <TunerScreen />;
   }
 
   return (

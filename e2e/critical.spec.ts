@@ -414,6 +414,61 @@ test.describe('Critical scenarios', () => {
     );
   });
 
+  test('tuner: switches modes, bass string count, calibration and success sound', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await gotoSection(page, 'Тюнер');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Тюнер' }),
+    ).toBeVisible();
+
+    const modeGroup = page.getByRole('group', { name: 'Режим тюнера' });
+    await expect(modeGroup.getByRole('button')).toHaveCount(3);
+    await expect(page.getByRole('combobox', { name: 'Строй' })).toHaveValue(
+      'guitar-standard',
+    );
+    await expect(
+      page.getByRole('group', { name: 'Струна' }).getByRole('button'),
+    ).toHaveCount(7);
+
+    await modeGroup.getByRole('button', { name: 'Хроматический' }).click();
+    await expect(page.getByRole('combobox', { name: 'Строй' })).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Струна' })).toHaveCount(0);
+
+    await modeGroup.getByRole('button', { name: 'Бас-гитара' }).click();
+    const counts = page.getByRole('group', { name: 'Количество струн' });
+    await expect(counts.getByRole('button')).toHaveCount(2);
+    await expect(page.getByRole('combobox', { name: 'Строй' })).toHaveValue(
+      'bass4-standard',
+    );
+    await counts.getByRole('button', { name: '5 струн' }).click();
+    await expect(page.getByRole('combobox', { name: 'Строй' })).toHaveValue(
+      'bass5-standard',
+    );
+    await expect(
+      page.getByRole('group', { name: 'Струна' }).getByRole('button'),
+    ).toHaveCount(6);
+    await expect(
+      page.getByRole('button', { name: 'Струна 5: B0' }),
+    ).toBeVisible();
+
+    const a4 = page.getByRole('slider', { name: 'Калибровка A4, Гц' });
+    await expect(a4).toHaveValue('440');
+    await page
+      .getByRole('button', { name: 'Увеличить A4 на 1 Гц' })
+      .click();
+    await expect(a4).toHaveValue('441');
+    await expect(page.getByText('441 Гц', { exact: true })).toBeVisible();
+
+    const successSound = page.getByRole('button', {
+      name: /Звук при настройке/,
+    });
+    await expect(successSound).toHaveAttribute('aria-pressed', 'true');
+    await successSound.click();
+    await expect(successSound).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('metronome: controls work and visual beats advance in real time', async ({
     page,
   }) => {

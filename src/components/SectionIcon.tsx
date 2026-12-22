@@ -31,6 +31,13 @@ const ICON_PATHS: Record<SectionId, ReactNode> = {
       <path d="M12 15l4-6" />
     </>
   ),
+  tuner: (
+    <>
+      <path d="M9 4v7a3 3 0 0 0 6 0V4" />
+      <path d="M12 14v6" />
+      <circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none" />
+    </>
+  ),
 };
 
 export function SectionIcon({ section }: { readonly section: SectionId }) {

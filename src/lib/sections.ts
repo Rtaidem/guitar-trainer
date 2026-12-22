@@ -4,6 +4,7 @@ export const SECTIONS = [
   { id: 'modes', label: 'Лады' },
   { id: 'fretboard', label: 'Гриф' },
   { id: 'metronome', label: 'Метроном' },
+  { id: 'tuner', label: 'Тюнер' },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

@@ -39,7 +39,10 @@ class FakeAnalyser {
         0.5 * Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
     }
   });
-  constructor(private readonly owner: FakeAudioContext) {}
+  private readonly owner: FakeAudioContext;
+  constructor(owner: FakeAudioContext) {
+    this.owner = owner;
+  }
 }
 
 class FakeSourceNode {
@@ -134,9 +137,11 @@ async function startMicrophone(): Promise<void> {
 }
 
 function advanceFrames(count = 1): void {
-  act(() => {
-    vi.advanceTimersByTime(TUNER_ANALYSIS_INTERVAL_MS * count);
-  });
+  for (let index = 0; index < count; index += 1) {
+    act(() => {
+      vi.advanceTimersByTime(TUNER_ANALYSIS_INTERVAL_MS);
+    });
+  }
 }
 
 describe('TunerScreen', () => {
@@ -334,7 +339,7 @@ describe('TunerScreen', () => {
       '+47 центов',
     );
 
-    fake.analyser.frequency = 415;
+    fake.analyser.frequency = 430;
     advanceFrames();
     expect(getStatus()).toHaveTextContent('Ниже');
     expect(screen.getByLabelText('Отклонение в центах')).toHaveTextContent(

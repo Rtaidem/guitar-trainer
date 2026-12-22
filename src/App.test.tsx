@@ -73,7 +73,7 @@ describe('App shell and navigation', () => {
     window.localStorage.clear();
   });
 
-  it('renders accessible landmarks and five sections with the circle active by default', () => {
+  it('renders accessible landmarks and six sections with the circle active by default', () => {
     render(<App />);
 
     expect(screen.getByRole('banner')).toHaveTextContent('Круг гитариста');
@@ -81,10 +81,17 @@ describe('App shell and navigation', () => {
       'Офлайн-тренажёр для гитаристов',
     );
     const nav = getNav();
-    for (const label of ['Круг', 'Как играть', 'Лады', 'Гриф', 'Метроном']) {
+    for (const label of [
+      'Круг',
+      'Как играть',
+      'Лады',
+      'Гриф',
+      'Метроном',
+      'Тюнер',
+    ]) {
       expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument();
     }
-    expect(within(nav).getAllByRole('button')).toHaveLength(5);
+    expect(within(nav).getAllByRole('button')).toHaveLength(6);
 
     expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
     expect(getNavButton('Как играть')).not.toHaveAttribute('aria-current');
@@ -115,6 +122,24 @@ describe('App shell and navigation', () => {
       screen.getByRole('heading', { level: 1, name: 'Гриф' }),
     ).toBeInTheDocument();
     expect(getNavButton('Гриф')).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(getNavButton('Метроном'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Метроном' }),
+    ).toBeInTheDocument();
+    expect(getNavButton('Метроном')).toHaveAttribute('aria-current', 'page');
+
+    fireEvent.click(getNavButton('Тюнер'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Тюнер' }),
+    ).toBeInTheDocument();
+    expect(getNavButton('Тюнер')).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('group', { name: 'Режим тюнера' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Включить микрофон' }),
+    ).toBeInTheDocument();
 
     fireEvent.click(getNavButton('Круг'));
     expect(

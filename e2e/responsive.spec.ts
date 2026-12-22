@@ -10,10 +10,11 @@ const SECTIONS = [
   { label: 'Лады', heading: 'Лады' },
   { label: 'Гриф', heading: 'Гриф' },
   { label: 'Метроном', heading: 'Метроном' },
+  { label: 'Тюнер', heading: 'Тюнер' },
 ] as const;
 
 test.describe('Responsive layout', () => {
-  test('all five sections fit the viewport without horizontal overflow', async ({
+  test('all six sections fit the viewport without horizontal overflow', async ({
     page,
   }) => {
     await page.goto('./');
@@ -27,7 +28,7 @@ test.describe('Responsive layout', () => {
     }
 
     const nav = page.getByRole('navigation', { name: 'Разделы приложения' });
-    await expect(nav.getByRole('button')).toHaveCount(5);
+    await expect(nav.getByRole('button')).toHaveCount(6);
   });
 
   test('centers main content and brand in the desktop column', async ({

@@ -174,7 +174,7 @@ test.describe('PWA and offline', () => {
     expect(urls).toMatch(/\/assets\/index-[^/]+\.css/);
   });
 
-  test('reloads and navigates all five sections while offline', async ({
+  test('reloads and navigates all six sections while offline', async ({
     page,
     context,
   }) => {
@@ -220,5 +220,13 @@ test.describe('PWA and offline', () => {
       page.getByRole('heading', { level: 1, name: 'Метроном' }),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Старт' })).toBeVisible();
+
+    await gotoSection(page, 'Тюнер');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Тюнер' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Включить микрофон' }),
+    ).toBeVisible();
   });
 });
