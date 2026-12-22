@@ -348,3 +348,10 @@
 - [x] Явно настроить debug-подпись в `android/app/build.gradle`: debug-keystore + v1/v2/v3; поднять версию до 0.6.1 (`versionCode 14`).
 - [x] Пересобрать APK, проверить `jarsigner -verify` (`jar verified`), `apksigner verify --min-sdk-version 23` (v1+v2+v3 true), zipalign 16 КБ; удалить сломанный релиз v0.6.0, выпустить v0.6.1.
 - Отчёт: `docs/reports/v0.6.1-apk-signing.md`.
+
+### v0.6.2 — убрать синюю подсветку касания (2026-12-22)
+
+- [x] Добавить E2E-проверку прозрачного `-webkit-tap-highlight-color` у `html`, кнопок и секторов круга (RED: `rgba(0, 0, 0, 0.18)`).
+- [x] Отключить подсветку касания глобально и на интерактивных элементах/`.circle-key`, убрать контур для `:focus:not(:focus-visible)`, сохранить `:focus-visible`, добавить лёгкую реакцию на нажатие.
+- [x] Проверить typecheck/lint/unit/E2E, собрать APK v0.6.2 (`versionCode 15`, подпись v1+v2+v3), опубликовать PWA и релиз на GitHub.
+- Отчёт: `docs/reports/v0.6.2-tap-highlight.md`.
