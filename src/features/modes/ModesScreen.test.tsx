@@ -87,6 +87,17 @@ function activeLabels(diagram: HTMLElement): string[] {
   ).map((cell) => cell.textContent ?? '');
 }
 
+function expectPrecedes(
+  earlier: HTMLElement,
+  later: HTMLElement,
+  label: string,
+): void {
+  expect(
+    Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING),
+    label,
+  ).toBe(true);
+}
+
 const PITCH_CLASSES: readonly PitchClass[] = [
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
 ];
@@ -193,6 +204,32 @@ describe('ModesScreen', () => {
         '[data-string="5"][data-fret="3"][data-tonic="true"]',
       ),
     ).not.toBeNull();
+  });
+
+  it('shows the fingering right after the scale and tonic pickers, before scale details', () => {
+    renderModes();
+
+    const scalePicker = getScaleGroup();
+    const tonicPicker = getTonicGroup();
+    const fingering = screen.getByRole('region', { name: 'Аппликатура' });
+    const formula = screen.getByRole('region', { name: 'Формула звукоряда' });
+    const contexts = screen.getByRole('region', {
+      name: 'Два контекста получения',
+    });
+    const applications = screen.getByRole('region', { name: 'Применения' });
+    const openButton = screen.getByRole('button', { name: 'Открыть на грифе' });
+
+    expectPrecedes(scalePicker, fingering, 'Звукоряд before Аппликатура');
+    expectPrecedes(tonicPicker, fingering, 'Тоника before Аппликатура');
+    expectPrecedes(fingering, formula, 'Аппликатура before Формула');
+    expectPrecedes(fingering, contexts, 'Аппликатура before Два контекста');
+    expectPrecedes(fingering, applications, 'Аппликатура before Применения');
+    expectPrecedes(fingering, openButton, 'Аппликатура before Открыть на грифе');
+    expect(openButton.parentElement).toBe(fingering.parentElement);
+    expect(fingering).toBeVisible();
+    expect(
+      getDiagram('Аппликатура: Ионийский, тоника C'),
+    ).toBeInTheDocument();
   });
 
   it('switches tonic across pitch classes and shows spelling alternatives for all ties', () => {
