@@ -40,6 +40,31 @@ test.describe('Responsive layout', () => {
     }
   });
 
+  test('suppresses the native blue tap highlight on controls and circle sectors', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await gotoSection(page, 'Круг');
+
+    const styles = await page.evaluate(() => {
+      const value = (element: Element | null) =>
+        element
+          ? getComputedStyle(element).getPropertyValue(
+              '-webkit-tap-highlight-color',
+            )
+          : 'missing';
+      return {
+        html: value(document.documentElement),
+        button: value(document.querySelector('button')),
+        circleSector: value(document.querySelector('.circle-key')),
+      };
+    });
+
+    expect(styles.html).toBe('rgba(0, 0, 0, 0)');
+    expect(styles.button).toBe('rgba(0, 0, 0, 0)');
+    expect(styles.circleSector).toBe('rgba(0, 0, 0, 0)');
+  });
+
   test('centers main content and brand in the desktop column', async ({
     page,
   }) => {
