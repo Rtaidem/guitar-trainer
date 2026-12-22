@@ -341,3 +341,10 @@
 - [x] Обновить все 6 экранов под минимализм (тюнер, метроном, круг, лады, гриф, «Как играть»), компактное PWA-уведомление, визуально скрытые длинные подсказки.
 - [x] Обновить unit/RTL/E2E-тесты, проверить 360×800 и 1280×800 в обеих темах; собрать локальный APK v0.6.0 (`versionCode 13`), Google Play и GitHub Release пока не публиковать.
 - Отчёт: `docs/reports/v0.6.0-minimal-redesign.md`.
+
+### v0.6.1 — исправление подписи APK (2026-12-22)
+
+- [x] Диагностировать ошибку установки: в APK v0.6.0 отсутствовала JAR-подпись v1 (только v2/v3); `jarsigner` не видел сертификата.
+- [x] Явно настроить debug-подпись в `android/app/build.gradle`: debug-keystore + v1/v2/v3; поднять версию до 0.6.1 (`versionCode 14`).
+- [x] Пересобрать APK, проверить `jarsigner -verify` (`jar verified`), `apksigner verify --min-sdk-version 23` (v1+v2+v3 true), zipalign 16 КБ; удалить сломанный релиз v0.6.0, выпустить v0.6.1.
+- Отчёт: `docs/reports/v0.6.1-apk-signing.md`.
