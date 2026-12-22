@@ -119,6 +119,83 @@ describe('detectPitch', () => {
     ).toBeNull();
   });
 
+  it('detects quiet acoustic-level signals down to the new sensitivity floor', () => {
+    for (const frequency of [82.41, 110, 329.63]) {
+      assertFrequency(
+        sine(frequency, sampleRate, 4096, 0.001),
+        sampleRate,
+        frequency,
+        8,
+      );
+    }
+    expect(
+      detectPitch(sine(110, sampleRate, 4096, 0.0001), sampleRate, {
+        silenceThreshold: 0.0005,
+      }),
+    ).toBeNull();
+  });
+
+  it('keeps the true fundamental when it is much weaker than overtones', () => {
+    const length = 4096;
+    const samples = new Float32Array(length);
+    const frequency = 110;
+    for (let index = 0; index < length; index += 1) {
+      const phase = (2 * Math.PI * frequency * index) / sampleRate;
+      samples[index] =
+        0.06 * Math.sin(phase) +
+        0.45 * Math.sin(2 * phase + 0.2) +
+        0.25 * Math.sin(3 * phase + 0.5) +
+        0.12 * Math.sin(4 * phase + 0.9);
+    }
+    assertFrequency(samples, sampleRate, frequency, 8);
+  });
+
+  it('does not jump an octave when the second harmonic dominates', () => {
+    const length = 4096;
+    const samples = new Float32Array(length);
+    const frequency = 110;
+    for (let index = 0; index < length; index += 1) {
+      const phase = (2 * Math.PI * frequency * index) / sampleRate;
+      samples[index] =
+        0.02 * Math.sin(phase) +
+        0.5 * Math.sin(2 * phase + 0.2) +
+        0.03 * Math.sin(3 * phase + 0.5) +
+        0.05 * Math.sin(4 * phase + 0.9);
+    }
+    assertFrequency(samples, sampleRate, frequency, 8);
+  });
+
+  it('handles decaying acoustic plucks with harmonics and envelope', () => {
+    for (const frequency of [82.41, 110, 146.83, 196, 246.94, 329.63]) {
+      const length = 4096;
+      const samples = new Float32Array(length);
+      for (let index = 0; index < length; index += 1) {
+        const time = index / sampleRate;
+        const envelope = Math.exp(-3 * time);
+        const phase = 2 * Math.PI * frequency * time;
+        samples[index] =
+          envelope *
+          (0.35 * Math.sin(phase) +
+            0.28 * Math.sin(2 * phase + 0.4) +
+            0.18 * Math.sin(3 * phase + 0.8) +
+            0.1 * Math.sin(4 * phase + 1.1));
+      }
+      assertFrequency(samples, sampleRate, frequency, 8);
+    }
+  });
+
+  it('survives loud clipped waveforms without octave jumps', () => {
+    const length = 4096;
+    const samples = new Float32Array(length);
+    const frequency = 110;
+    for (let index = 0; index < length; index += 1) {
+      const value =
+        1.8 * Math.sin((2 * Math.PI * frequency * index) / sampleRate);
+      samples[index] = Math.max(-1, Math.min(1, value));
+    }
+    assertFrequency(samples, sampleRate, frequency, 8);
+  });
+
   it('reports high clarity for a clean tone and lower clarity for noisy signal', () => {
     const clean = detectPitch(sine(220, sampleRate, 4096), sampleRate);
     expect(clean?.clarity).toBeGreaterThan(0.9);

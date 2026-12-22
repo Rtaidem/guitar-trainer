@@ -5,6 +5,8 @@ import {
   TUNER_FFT_SIZE,
   TunerEngine,
   mapMicrophoneError,
+  requestBrowserMicrophone,
+  type AudioLevel,
   type PitchSample,
   type TunerErrorCode,
 } from './tunerEngine';
@@ -35,13 +37,15 @@ class FakeAnalyser {
   fftSize = 2048;
   smoothingTimeConstant = 0;
   frequency = 110;
+  amplitude = 0.5;
   connect = vi.fn();
   disconnect = vi.fn();
   getFloatTimeDomainData = vi.fn((buffer: Float32Array) => {
     const sampleRate = this.owner?.sampleRate ?? 48000;
     for (let index = 0; index < buffer.length; index += 1) {
       buffer[index] =
-        0.5 * Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
+        this.amplitude *
+        Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
     }
   });
   private readonly owner: FakeAudioContext;
@@ -102,23 +106,46 @@ function createStream() {
   return { stream, stop };
 }
 
-function setup(options: { frequency?: number } = {}) {
+function setup(
+  options: {
+    frequency?: number;
+    amplitude?: number;
+    detect?: (samples: Float32Array, sampleRate: number) => {
+      frequency: number;
+      clarity: number;
+    } | null;
+  } = {},
+) {
   const fake = new FakeAudioContext();
   if (options.frequency !== undefined) {
     fake.analyser.frequency = options.frequency;
   }
+  if (options.amplitude !== undefined) {
+    fake.analyser.amplitude = options.amplitude;
+  }
   const { stream, stop } = createStream();
   const onPitch = vi.fn<(sample: PitchSample | null) => void>();
+  const onLevel = vi.fn<(level: AudioLevel) => void>();
   const onError = vi.fn<(code: TunerErrorCode) => void>();
   const requestMicrophone = vi.fn(async () => stream);
   const engine = new TunerEngine({
     createAudioContext: () => fake as unknown as AudioContext,
     requestMicrophone,
     onPitch,
+    onLevel,
     onError,
+    detect: options.detect as never,
     intervalMs: TUNER_ANALYSIS_INTERVAL_MS,
   });
-  return { engine, fake, stop, onPitch, onError, requestMicrophone };
+  return {
+    engine,
+    fake,
+    stop,
+    onPitch,
+    onLevel,
+    onError,
+    requestMicrophone,
+  };
 }
 
 describe('TunerEngine', () => {
@@ -143,9 +170,8 @@ describe('TunerEngine', () => {
 
   it('starts the microphone, detects pitch frames and cleans everything up on stop', async () => {
     vi.useFakeTimers();
-    const { engine, fake, stop, onPitch, onError, requestMicrophone } = setup({
-      frequency: 110,
-    });
+    const { engine, fake, stop, onPitch, onLevel, onError, requestMicrophone } =
+      setup({ frequency: 110 });
 
     await expect(engine.start()).resolves.toBe(true);
     expect(requestMicrophone).toHaveBeenCalledTimes(1);
@@ -160,6 +186,9 @@ describe('TunerEngine', () => {
     expect(Math.abs((sample?.frequency ?? 0) - 110)).toBeLessThan(0.5);
     expect(sample?.clarity).toBeGreaterThan(0.8);
     expect(onError).not.toHaveBeenCalled();
+    expect(onLevel).toHaveBeenCalledTimes(1);
+    expect(onLevel.mock.calls[0]?.[0].peak).toBeCloseTo(0.5, 1);
+    expect(onLevel.mock.calls[0]?.[0].rms).toBeGreaterThan(0.3);
 
     engine.stop();
     expect(stop).toHaveBeenCalledTimes(1);
@@ -167,6 +196,51 @@ describe('TunerEngine', () => {
     expect(fake.close).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(TUNER_ANALYSIS_INTERVAL_MS * 3);
     expect(onPitch).toHaveBeenCalledTimes(1);
+  });
+
+  it('detects very quiet acoustic-level signals and reports their level', async () => {
+    vi.useFakeTimers();
+    const { engine, onPitch, onLevel } = setup({
+      frequency: 110,
+      amplitude: 0.001,
+    });
+    await expect(engine.start()).resolves.toBe(true);
+    vi.advanceTimersByTime(TUNER_ANALYSIS_INTERVAL_MS);
+    const sample = onPitch.mock.calls[0]?.[0];
+    expect(sample).not.toBeNull();
+    expect(Math.abs((sample?.frequency ?? 0) - 110)).toBeLessThan(0.5);
+    expect(onLevel.mock.calls[0]?.[0].rms).toBeCloseTo(0.00071, 4);
+    engine.stop();
+  });
+
+  it('ignores low-clarity candidates instead of showing a wrong note', async () => {
+    vi.useFakeTimers();
+    const { engine, onPitch } = setup({
+      detect: () => ({ frequency: 110, clarity: 0.2 }),
+    });
+    await expect(engine.start()).resolves.toBe(true);
+    vi.advanceTimersByTime(TUNER_ANALYSIS_INTERVAL_MS);
+    expect(onPitch).toHaveBeenCalledWith(null);
+    engine.stop();
+  });
+
+  it('falls back to default microphone constraints when the device rejects them', async () => {
+    const stream = createStream().stream;
+    const getUserMedia = vi
+      .fn()
+      .mockRejectedValueOnce(
+        Object.assign(new Error('bad constraint'), {
+          name: 'OverconstrainedError',
+        }),
+      )
+      .mockResolvedValueOnce(stream);
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+    try {
+      await expect(requestBrowserMicrophone()).resolves.toBe(stream);
+      expect(getUserMedia).toHaveBeenNthCalledWith(2, { audio: true });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('is idempotent while running and reports silence as null pitch', async () => {
