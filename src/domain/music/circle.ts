@@ -246,7 +246,9 @@ export function getCircleChordBadges(
     const slotIndex =
       quality === 'major'
         ? getCircleIndexForPitchClass(rootPitchClass)
-        : getCircleIndexForPitchClass((rootPitchClass + 3) % 12);
+        : getCircleIndexForPitchClass(
+            ((rootPitchClass + 3) % 12) as PitchClass,
+          );
     const entry = entries[slotIndex];
     const sliceKey = quality === 'major' ? entry.major : entry.relativeMinor;
 
