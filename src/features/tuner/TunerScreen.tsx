@@ -63,6 +63,7 @@ const FREQUENCY_JUMP_RATIO = 0.02;
 const SILENCE_FRAMES_BEFORE_CLEAR = 2;
 const WEAK_RMS_THRESHOLD = 0.001;
 const OVERLOAD_PEAK_THRESHOLD = 0.98;
+const AUTO_STRING_CONFIRM_FRAMES = 3;
 
 interface AutoStringLock {
   readonly stringNumber: number;
@@ -178,6 +179,7 @@ export function TunerScreen({
           silenceFramesRef.current += 1;
           if (silenceFramesRef.current >= SILENCE_FRAMES_BEFORE_CLEAR) {
             frequencyHistoryRef.current = [];
+            autoStringLockRef.current = null;
             setPitch(null);
           }
           return;
@@ -228,7 +230,7 @@ export function TunerScreen({
                 lock.candidate === nearest.string.number
                   ? lock.candidateFrames + 1
                   : 1;
-              if (candidateFrames >= 2) {
+              if (candidateFrames >= AUTO_STRING_CONFIRM_FRAMES) {
                 autoStringLockRef.current = {
                   stringNumber: nearest.string.number,
                   candidate: null,

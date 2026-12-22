@@ -130,13 +130,20 @@ export function detectPitch(
   let frequency = sampleRate / betterTau;
   if (
     !Number.isFinite(frequency) ||
-    frequency < minHz * 0.5 ||
-    frequency > maxHz * 2
+    frequency < minHz ||
+    frequency > maxHz
   ) {
     return null;
   }
 
-  frequency = resolveSubharmonic(frequency, centered, sampleRate, minHz);
+  frequency = resolveFundamental(frequency, centered, sampleRate, minHz, maxHz);
+  if (
+    !Number.isFinite(frequency) ||
+    frequency < minHz ||
+    frequency > maxHz
+  ) {
+    return null;
+  }
 
   return {
     frequency,
@@ -144,65 +151,307 @@ export function detectPitch(
   };
 }
 
-const SUBHARMONIC_RATIO_THRESHOLD = 0.03;
+const MATCH_WEIGHT_FLOOR = 0.03;
+const HARMONICS_FOR_SCORING = 8;
+const PEAK_DIVISORS = 8;
+const MAX_SPECTRUM_PEAKS = 16;
+const SPECTRUM_PEAK_FLOOR = 0.03;
+const HARMONIC_MATCH_TOLERANCE = 0.008;
+const YIN_TOLERANCE = 0.002;
+const MAX_YIN_FACTOR = 12;
+const YIN_FACTORS = [
+  1,
+  1 / 2,
+  1 / 3,
+  1 / 4,
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+] as const;
 
-function goertzelMagnitude(
-  samples: Float32Array,
-  sampleRate: number,
-  frequency: number,
-): number {
-  const length = samples.length;
-  const omega = (2 * Math.PI * frequency) / sampleRate;
-  const coefficient = 2 * Math.cos(omega);
-  let previous = 0;
-  let previousPrevious = 0;
-  for (let index = 0; index < length; index += 1) {
-    const window =
-      0.5 * (1 - Math.cos((2 * Math.PI * index) / Math.max(1, length - 1)));
-    const current =
-      samples[index] * window + coefficient * previous - previousPrevious;
-    previousPrevious = previous;
-    previous = current;
+interface SpectrumPeak {
+  readonly frequency: number;
+  readonly magnitude: number;
+}
+
+function fft(re: Float64Array, im: Float64Array): void {
+  const size = re.length;
+  for (let index = 1, reversed = 0; index < size; index += 1) {
+    let bit = size >> 1;
+    for (; reversed & bit; bit >>= 1) {
+      reversed ^= bit;
+    }
+    reversed ^= bit;
+    if (index < reversed) {
+      const swapRe = re[index];
+      re[index] = re[reversed];
+      re[reversed] = swapRe;
+      const swapIm = im[index];
+      im[index] = im[reversed];
+      im[reversed] = swapIm;
+    }
   }
-  const power =
-    previous * previous +
-    previousPrevious * previousPrevious -
-    coefficient * previous * previousPrevious;
-  return Math.sqrt(Math.max(0, power));
+  for (let length = 2; length <= size; length <<= 1) {
+    const angle = (-2 * Math.PI) / length;
+    const stepRe = Math.cos(angle);
+    const stepIm = Math.sin(angle);
+    const half = length / 2;
+    for (let start = 0; start < size; start += length) {
+      let currentRe = 1;
+      let currentIm = 0;
+      for (let offset = 0; offset < half; offset += 1) {
+        const leftIndex = start + offset;
+        const rightIndex = leftIndex + half;
+        const leftRe = re[leftIndex];
+        const leftIm = im[leftIndex];
+        const termRe =
+          re[rightIndex] * currentRe - im[rightIndex] * currentIm;
+        const termIm =
+          re[rightIndex] * currentIm + im[rightIndex] * currentRe;
+        re[leftIndex] = leftRe + termRe;
+        im[leftIndex] = leftIm + termIm;
+        re[rightIndex] = leftRe - termRe;
+        im[rightIndex] = leftIm - termIm;
+        const nextRe = currentRe * stepRe - currentIm * stepIm;
+        currentIm = currentRe * stepIm + currentIm * stepRe;
+        currentRe = nextRe;
+      }
+    }
+  }
+}
+
+function interpolatePeakFrequency(
+  magnitudes: Float64Array,
+  bin: number,
+  binHz: number,
+): { readonly frequency: number; readonly magnitude: number } {
+  const left = Math.log(Math.max(magnitudes[bin - 1], 1e-12));
+  const center = Math.log(Math.max(magnitudes[bin], 1e-12));
+  const right = Math.log(Math.max(magnitudes[bin + 1], 1e-12));
+  const denominator = left - 2 * center + right;
+  let shift = denominator !== 0 ? (0.5 * (left - right)) / denominator : 0;
+  if (!Number.isFinite(shift) || Math.abs(shift) > 0.5) {
+    shift = 0;
+  }
+  const logMagnitude = center - 0.25 * (left - right) * shift;
+  return {
+    frequency: (bin + shift) * binHz,
+    magnitude: Math.exp(logMagnitude),
+  };
+}
+
+function matchPeak(
+  peaks: readonly SpectrumPeak[],
+  target: number,
+): SpectrumPeak | null {
+  let best: SpectrumPeak | null = null;
+  let bestDifference = Number.POSITIVE_INFINITY;
+  for (const peak of peaks) {
+    const difference = Math.abs(peak.frequency - target) / target;
+    if (
+      difference <= HARMONIC_MATCH_TOLERANCE &&
+      difference < bestDifference
+    ) {
+      best = peak;
+      bestDifference = difference;
+    }
+  }
+  return best;
+}
+
+function compatibleYinFrequency(
+  target: number,
+  yinFrequency: number,
+): number | null {
+  for (let factor = 1; factor <= MAX_YIN_FACTOR; factor += 1) {
+    const candidate = yinFrequency * factor;
+    if (Math.abs(target / candidate - 1) <= YIN_TOLERANCE) {
+      return candidate;
+    }
+  }
+  for (let factor = 2; factor <= MAX_YIN_FACTOR; factor += 1) {
+    const candidate = yinFrequency / factor;
+    if (Math.abs(target / candidate - 1) <= YIN_TOLERANCE) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function refineFromHarmonics(
+  target: number,
+  peaks: readonly SpectrumPeak[],
+): number {
+  const found: {
+    readonly estimate: number;
+    readonly weight: number;
+    readonly harmonic: number;
+  }[] = [];
+  let maxMagnitude = 0;
+  for (let harmonic = 1; harmonic <= HARMONICS_FOR_SCORING; harmonic += 1) {
+    const peak = matchPeak(peaks, target * harmonic);
+    if (!peak) {
+      continue;
+    }
+    if (peak.magnitude > maxMagnitude) {
+      maxMagnitude = peak.magnitude;
+    }
+    found.push({
+      estimate: peak.frequency / harmonic,
+      weight: peak.magnitude,
+      harmonic,
+    });
+  }
+  if (found.length === 0 || maxMagnitude <= 0) {
+    return target;
+  }
+  let weighted = 0;
+  let totalWeight = 0;
+  for (const item of found) {
+    if (item.weight < maxMagnitude * MATCH_WEIGHT_FLOOR) {
+      continue;
+    }
+    const weight = item.weight * item.harmonic;
+    weighted += weight * item.estimate;
+    totalWeight += weight;
+  }
+  return totalWeight > 0 ? weighted / totalWeight : target;
 }
 
 /**
- * YIN prefers the first period and can lock onto the second harmonic when it
- * is much louder than the fundamental (common on acoustic guitar high strings).
- * If the signal also contains real energy at half the detected frequency, move
- * one octave down. Hann-windowed Goertzel magnitudes keep leakage negligible.
+ * YIN can lock onto a subharmonic period (for example 110 Hz instead of the
+ * 329.63 Hz high E, which is its third harmonic) when the guitar body
+ * resonates near 110 Hz or the fundamental is weak. Build candidate
+ * fundamentals from the strongest Hann-windowed FFT peaks and score each one
+ * by the weighted harmonic series actually present in the spectrum (with
+ * fundamental strength as a tie-breaker), then refine the winner's frequency
+ * from its harmonic peaks. This keeps low-string accuracy from YIN while
+ * rejecting isolated resonances and octave/subharmonic ghosts.
  */
-function resolveSubharmonic(
+function resolveFundamental(
   frequency: number,
   centered: Float32Array,
   sampleRate: number,
   minHz: number,
+  maxHz: number,
 ): number {
-  let current = frequency;
-  for (let iteration = 0; iteration < 2; iteration += 1) {
-    const half = current / 2;
-    if (half < minHz * 0.95) {
-      break;
-    }
-    const currentMagnitude = goertzelMagnitude(
-      centered,
-      sampleRate,
-      current,
-    );
-    const halfMagnitude = goertzelMagnitude(centered, sampleRate, half);
-    if (
-      currentMagnitude > 0 &&
-      halfMagnitude >= currentMagnitude * SUBHARMONIC_RATIO_THRESHOLD
-    ) {
-      current = half;
-    } else {
-      break;
+  const length = centered.length;
+  let fftSize = 1;
+  while (fftSize < length) {
+    fftSize <<= 1;
+  }
+  const re = new Float64Array(fftSize);
+  const im = new Float64Array(fftSize);
+  for (let index = 0; index < length; index += 1) {
+    const window =
+      0.5 *
+      (1 - Math.cos((2 * Math.PI * index) / Math.max(1, length - 1)));
+    re[index] = centered[index] * window;
+  }
+  fft(re, im);
+  const magnitudes = new Float64Array(fftSize / 2 + 1);
+  for (let bin = 0; bin <= fftSize / 2; bin += 1) {
+    magnitudes[bin] = Math.hypot(re[bin], im[bin]);
+  }
+  const binHz = sampleRate / fftSize;
+
+  let globalMax = 0;
+  for (let bin = 1; bin < magnitudes.length - 1; bin += 1) {
+    if (magnitudes[bin] > globalMax) {
+      globalMax = magnitudes[bin];
     }
   }
-  return current;
+  if (globalMax <= 0) {
+    return frequency;
+  }
+
+  const floor = globalMax * SPECTRUM_PEAK_FLOOR;
+  const peaks: SpectrumPeak[] = [];
+  for (let bin = 1; bin < magnitudes.length - 1; bin += 1) {
+    const magnitude = magnitudes[bin];
+    if (
+      magnitude < floor ||
+      magnitude <= magnitudes[bin - 1] ||
+      magnitude < magnitudes[bin + 1]
+    ) {
+      continue;
+    }
+    const peak = interpolatePeakFrequency(magnitudes, bin, binHz);
+    if (peak.frequency >= minHz) {
+      peaks.push(peak);
+    }
+  }
+  peaks.sort((left, right) => right.magnitude - left.magnitude);
+  const topPeaks = peaks.slice(0, MAX_SPECTRUM_PEAKS);
+
+  const candidates: number[] = [];
+  const addCandidate = (value: number): void => {
+    if (
+      Number.isFinite(value) &&
+      value >= minHz &&
+      value <= maxHz
+    ) {
+      candidates.push(value);
+    }
+  };
+  addCandidate(frequency);
+  for (const factor of YIN_FACTORS) {
+    addCandidate(frequency * factor);
+  }
+  for (const peak of topPeaks) {
+    for (let divisor = 1; divisor <= PEAK_DIVISORS; divisor += 1) {
+      addCandidate(peak.frequency / divisor);
+    }
+  }
+
+  let bestWeight = -1;
+  let bestFundamentalRatio = -1;
+  let bestFrequency = frequency;
+  for (const candidate of candidates) {
+    let weightSum = 0;
+    let fundamentalRatio = 0;
+    for (let harmonic = 1; harmonic <= HARMONICS_FOR_SCORING; harmonic += 1) {
+      const target = candidate * harmonic;
+      if (target >= sampleRate / 2) {
+        break;
+      }
+      const peak = matchPeak(peaks, target);
+      if (!peak) {
+        continue;
+      }
+      weightSum += 1 / (harmonic * harmonic);
+      if (harmonic === 1) {
+        fundamentalRatio = peak.magnitude / globalMax;
+      }
+    }
+    if (weightSum <= 0) {
+      continue;
+    }
+    const better =
+      weightSum > bestWeight + 1e-9 ||
+      (Math.abs(weightSum - bestWeight) <= 1e-9 &&
+        fundamentalRatio > bestFundamentalRatio + 1e-9) ||
+      (Math.abs(weightSum - bestWeight) <= 1e-9 &&
+        Math.abs(fundamentalRatio - bestFundamentalRatio) <= 1e-9 &&
+        candidate < bestFrequency);
+    if (better) {
+      bestWeight = weightSum;
+      bestFundamentalRatio = fundamentalRatio;
+      bestFrequency = candidate;
+    }
+  }
+
+  const yinEstimate = compatibleYinFrequency(bestFrequency, frequency);
+  if (yinEstimate !== null) {
+    return yinEstimate;
+  }
+  return refineFromHarmonics(bestFrequency, peaks);
 }
