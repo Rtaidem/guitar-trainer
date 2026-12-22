@@ -159,6 +159,40 @@ describe('ModesScreen', () => {
     expect(
       getDiagram('Аппликатура: Ионийский, тоника C'),
     ).toBeInTheDocument();
+
+    const positions = within(fingering).getByRole('group', {
+      name: 'Позиция аппликатуры',
+    });
+    expect(within(positions).getAllByRole('button')).toHaveLength(2);
+    expect(
+      within(positions).getByRole('button', { name: '6-я струна' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(
+      within(positions).getByRole('button', { name: '5-я струна' }),
+    );
+    expect(
+      within(positions).getByRole('button', { name: '5-я струна' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(fingering).toHaveTextContent('Позиция 2: тоника на 5-й струне');
+    expect(fingering).toHaveTextContent('Лады 3–7');
+    const positionDiagram = getDiagram('Аппликатура: Ионийский, тоника C');
+    for (const [stringNumber, fret] of [
+      [5, 3],
+      [5, 5],
+      [5, 7],
+    ] as const) {
+      expect(
+        positionDiagram.querySelector(
+          `[data-string="${stringNumber}"][data-fret="${fret}"][data-active="true"]`,
+        ),
+        `string ${stringNumber} fret ${fret}`,
+      ).not.toBeNull();
+    }
+    expect(
+      positionDiagram.querySelector(
+        '[data-string="5"][data-fret="3"][data-tonic="true"]',
+      ),
+    ).not.toBeNull();
   });
 
   it('switches tonic across pitch classes and shows spelling alternatives for all ties', () => {
@@ -313,7 +347,7 @@ describe('ModesScreen', () => {
     expect(fromParent).toHaveTextContent('Ступень 2');
   });
 
-  it('renders pentatonic cards with two switchable boxes and notes in frets 0-15', () => {
+  it('renders pentatonic cards with five switchable boxes and notes in frets 0-15', () => {
     renderModes();
     clickScale('Мажорная пентатоника');
 
@@ -348,57 +382,84 @@ describe('ModesScreen', () => {
     const boxes = within(fingering).getByRole('group', {
       name: 'Бокс аппликатуры',
     });
-    expect(within(boxes).getAllByRole('button')).toHaveLength(2);
-    expect(
-      within(boxes).getByRole('button', { name: 'Бокс 1' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(fingering).toHaveTextContent('Бокс 1: тоника на 5-й струне');
+    expect(within(boxes).getAllByRole('button')).toHaveLength(5);
 
-    let diagram = getDiagram('Аппликатура: Мажорная пентатоника, тоника C');
-    expect(activeLabels(diagram)).toHaveLength(12);
-    expect(
-      diagram.querySelector(
-        '[data-string="5"][data-fret="3"][data-tonic="true"]',
-      ),
-    ).not.toBeNull();
-    for (const cell of Array.from(
-      diagram.querySelectorAll<HTMLElement>('[data-active="true"]'),
-    )) {
-      const fret = Number(cell.dataset.fret);
-      expect(fret).toBeGreaterThanOrEqual(0);
-      expect(fret).toBeLessThanOrEqual(15);
+    const boxNames = [
+      'Бокс 1: тоника на 6-й струне',
+      'Бокс 2: тоника на 5-й струне',
+      'Бокс 3: тоника на 4-й струне',
+      'Бокс 4: тоника на 3-й струне',
+      'Бокс 5: тоника на 2-й струне',
+    ];
+    const tonicPositions = [
+      [6, 8],
+      [5, 3],
+      [4, 10],
+      [3, 5],
+      [2, 1],
+    ] as const;
+
+    for (let index = 0; index < boxNames.length; index += 1) {
+      if (index > 0) {
+        fireEvent.click(
+          within(boxes).getByRole('button', { name: `Бокс ${index + 1}` }),
+        );
+      }
+      expect(
+        within(boxes).getByRole('button', { name: `Бокс ${index + 1}` }),
+      ).toHaveAttribute('aria-pressed', 'true');
+      expect(fingering).toHaveTextContent(boxNames[index]);
+
+      const diagram = getDiagram(
+        'Аппликатура: Мажорная пентатоника, тоника C',
+      );
+      const labels = activeLabels(diagram);
+      expect(labels.length, `box ${index + 1} active notes`).toBeGreaterThanOrEqual(10);
+      const [tonicString, tonicFret] = tonicPositions[index];
+      expect(
+        diagram.querySelector(
+          `[data-string="${tonicString}"][data-fret="${tonicFret}"][data-tonic="true"]`,
+        ),
+        `box ${index + 1} tonic`,
+      ).not.toBeNull();
+      for (const cell of Array.from(
+        diagram.querySelectorAll<HTMLElement>('[data-active="true"]'),
+      )) {
+        const fret = Number(cell.dataset.fret);
+        expect(fret).toBeGreaterThanOrEqual(0);
+        expect(fret).toBeLessThanOrEqual(15);
+      }
     }
-
-    fireEvent.click(within(boxes).getByRole('button', { name: 'Бокс 2' }));
-    expect(
-      within(boxes).getByRole('button', { name: 'Бокс 2' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(fingering).toHaveTextContent('Бокс 2: тоника на 6-й струне');
-    diagram = getDiagram('Аппликатура: Мажорная пентатоника, тоника C');
-    expect(
-      diagram.querySelector(
-        '[data-string="6"][data-fret="8"][data-tonic="true"]',
-      ),
-    ).not.toBeNull();
-    expect(activeLabels(diagram)).toHaveLength(12);
 
     clickScale('Минорная пентатоника');
     expect(getNotes().map((item) => item.note)).toEqual([
       'C', 'Eb', 'F', 'G', 'Bb',
     ]);
-    expect(activeLabels(getDiagram('Аппликатура: Минорная пентатоника, тоника C'))).toHaveLength(12);
-    expect(
-      screen.getByRole('region', { name: 'Аппликатура' }),
-    ).toHaveTextContent('Бокс 1: тоника на 6-й струне');
-
+    const minorFingering = screen.getByRole('region', { name: 'Аппликатура' });
+    const minorBoxes = within(minorFingering).getByRole('group', {
+      name: 'Бокс аппликатуры',
+    });
+    expect(within(minorBoxes).getAllByRole('button')).toHaveLength(5);
+    expect(minorFingering).toHaveTextContent('Бокс 1: тоника на 6-й струне');
     fireEvent.click(
-      within(
-        screen.getByRole('group', { name: 'Бокс аппликатуры' }),
-      ).getByRole('button', { name: 'Бокс 2' }),
+      within(minorBoxes).getByRole('button', { name: 'Бокс 2' }),
+    );
+    expect(minorFingering).toHaveTextContent('Бокс 2: тоника на 5-й струне');
+    const minorDiagram = getDiagram(
+      'Аппликатура: Минорная пентатоника, тоника C',
     );
     expect(
-      screen.getByRole('region', { name: 'Аппликатура' }),
-    ).toHaveTextContent('Бокс 2: тоника на 4-й струне');
+      minorDiagram.querySelector(
+        '[data-string="5"][data-fret="3"][data-tonic="true"]',
+      ),
+    ).not.toBeNull();
+    for (const cell of Array.from(
+      minorDiagram.querySelectorAll<HTMLElement>('[data-active="true"]'),
+    )) {
+      const fret = Number(cell.dataset.fret);
+      expect(fret).toBeGreaterThanOrEqual(0);
+      expect(fret).toBeLessThanOrEqual(15);
+    }
   });
 
   it('avoids double accidentals in the same-tonic context by showing the enharmonic Ionian spelling', () => {

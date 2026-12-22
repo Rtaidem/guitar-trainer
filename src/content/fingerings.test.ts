@@ -34,25 +34,38 @@ function stringPitchClass(
 }
 
 describe('fingering patterns content', () => {
-  it('provides at least one pattern per mode and at least two boxes per pentatonic', () => {
+  it('provides two positions per mode and five boxes per pentatonic', () => {
     const ids = FINGERING_PATTERNS.map((pattern) => pattern.id);
     expect(new Set(ids).size).toBe(ids.length);
 
     for (const modeId of MODE_IDS) {
-      const count = FINGERING_PATTERNS.filter(
+      const patterns = FINGERING_PATTERNS.filter(
         (pattern) => pattern.scaleId === modeId,
-      ).length;
-      expect(count, `${modeId} patterns`).toBeGreaterThanOrEqual(1);
+      );
+      expect(patterns, `${modeId} patterns`).toHaveLength(2);
+      expect(patterns[0].anchor.string).toBe(6);
+      expect(patterns[1].anchor.string).toBe(5);
+      expect(patterns[1].name).toBe('Позиция 2: тоника на 5-й струне');
     }
 
     for (const pentatonicId of ['majorPentatonic', 'minorPentatonic'] as const) {
-      const count = FINGERING_PATTERNS.filter(
+      const patterns = FINGERING_PATTERNS.filter(
         (pattern) => pattern.scaleId === pentatonicId,
-      ).length;
-      expect(count, `${pentatonicId} boxes`).toBeGreaterThanOrEqual(2);
+      );
+      expect(patterns, `${pentatonicId} boxes`).toHaveLength(5);
+      expect(patterns.map((pattern) => pattern.anchor.string)).toEqual([
+        6, 5, 4, 3, 2,
+      ]);
+      expect(patterns.map((pattern) => pattern.name)).toEqual([
+        'Бокс 1: тоника на 6-й струне',
+        'Бокс 2: тоника на 5-й струне',
+        'Бокс 3: тоника на 4-й струне',
+        'Бокс 4: тоника на 3-й струне',
+        'Бокс 5: тоника на 2-й струне',
+      ]);
     }
 
-    expect(FINGERING_PATTERNS.length).toBeGreaterThanOrEqual(11);
+    expect(FINGERING_PATTERNS).toHaveLength(24);
 
     for (const pattern of FINGERING_PATTERNS) {
       expect(SCALE_IDS).toContain(pattern.scaleId);
@@ -63,6 +76,42 @@ describe('fingering patterns content', () => {
       expect(pattern.anchor.string).toBeLessThanOrEqual(6);
       expect(Number.isInteger(pattern.anchor.fretOffset)).toBe(true);
       expect(pattern.anchor.fretOffset).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('plays C Ionian from the 5th string and shifts the position for other tonics', () => {
+    const pattern = FINGERING_PATTERNS.find(
+      (item) => item.id === 'ionian-position-2',
+    );
+    if (!pattern) {
+      throw new Error('Missing ionian-position-2');
+    }
+
+    const cIonian = resolveFingering(pattern, parseNote('C'));
+    expect(cIonian.baseFret).toBe(3);
+    expect(cIonian.minFret).toBe(3);
+    expect(cIonian.maxFret).toBe(7);
+    const fifthString = cIonian.cells.filter((cell) => cell.string === 5);
+    expect(fifthString.map((cell) => [cell.fret, cell.degree, cell.noteName])).toEqual([
+      [3, '1', 'C'],
+      [5, '2', 'D'],
+      [7, '3', 'E'],
+    ]);
+
+    const dIonian = resolveFingering(pattern, parseNote('D'));
+    expect(dIonian.baseFret).toBe(5);
+    expect(dIonian.minFret).toBe(5);
+    expect(dIonian.maxFret).toBe(9);
+
+    const aIonian = resolveFingering(pattern, parseNote('A'));
+    expect(aIonian.baseFret).toBe(0);
+    expect(aIonian.minFret).toBe(0);
+    expect(aIonian.maxFret).toBe(4);
+
+    for (const tonicName of ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Db', 'Eb', 'Gb', 'Ab', 'Bb']) {
+      const resolved = resolveFingering(pattern, parseNote(tonicName));
+      expect(resolved.minFret, tonicName).toBeGreaterThanOrEqual(0);
+      expect(resolved.maxFret, tonicName).toBeLessThanOrEqual(MAX_FRET);
     }
   });
 
@@ -223,8 +272,8 @@ describe('fingering patterns content', () => {
         (pattern) => pattern.scaleId === scaleId,
       );
       expect(getFingeringsForScale(scaleId)).toEqual(expected);
-      expect(getFingeringsForScale(scaleId).length).toBeGreaterThanOrEqual(
-        scaleId === 'majorPentatonic' || scaleId === 'minorPentatonic' ? 2 : 1,
+      expect(getFingeringsForScale(scaleId)).toHaveLength(
+        scaleId === 'majorPentatonic' || scaleId === 'minorPentatonic' ? 5 : 2,
       );
 
       const tonic = chooseScaleTonic(2, scaleId, 'sharp');

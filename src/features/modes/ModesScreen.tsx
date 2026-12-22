@@ -106,6 +106,9 @@ export function ModesScreen({
       : null;
 
   const patterns = getFingeringsForScale(selectedScaleId);
+  const usesBoxes =
+    selectedScaleId === 'majorPentatonic' ||
+    selectedScaleId === 'minorPentatonic';
   const safeBoxIndex = Math.min(boxIndex, patterns.length - 1);
   const pattern = patterns[safeBoxIndex];
   if (!pattern) {
@@ -306,11 +309,13 @@ export function ModesScreen({
           <h3>Аппликатура</h3>
           {patterns.length > 1 ? (
             <SegmentedControl
-              label="Бокс аппликатуры"
+              label={usesBoxes ? 'Бокс аппликатуры' : 'Позиция аппликатуры'}
               value={pattern.id}
               options={patterns.map((item, index) => ({
                 value: item.id,
-                label: `Бокс ${index + 1}`,
+                label: usesBoxes
+                  ? `Бокс ${index + 1}`
+                  : `${item.anchor.string}-я струна`,
               }))}
               onChange={(patternId) => {
                 const nextIndex = patterns.findIndex(
