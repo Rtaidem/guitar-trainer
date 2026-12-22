@@ -30,13 +30,15 @@ class FakeAnalyser {
   fftSize = 2048;
   smoothingTimeConstant = 0;
   frequency = 110;
+  amplitude = 0.5;
   connect = vi.fn();
   disconnect = vi.fn();
   getFloatTimeDomainData = vi.fn((buffer: Float32Array) => {
     const sampleRate = this.owner.sampleRate;
     for (let index = 0; index < buffer.length; index += 1) {
       buffer[index] =
-        0.5 * Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
+        this.amplitude *
+        Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
     }
   });
   private readonly owner: FakeAudioContext;
@@ -484,6 +486,77 @@ describe('TunerScreen', () => {
       screen.getByRole('button', { name: 'Включить микрофон' }),
     ).toBeInTheDocument();
     expect(fake.createAnalyser).not.toHaveBeenCalled();
+  });
+
+  it('smooths tiny frame-to-frame pitch jitter while keeping real changes responsive', async () => {
+    const { fake } = setup({ frequency: 440 });
+    clickMode('Хроматический');
+    await startMicrophone();
+    advanceFrames();
+    expect(screen.getByText('440.0 Гц')).toBeInTheDocument();
+
+    fake.analyser.frequency = 444;
+    advanceFrames();
+    expect(screen.getByText('442.0 Гц')).toBeInTheDocument();
+    advanceFrames();
+    expect(screen.getByText('444.0 Гц')).toBeInTheDocument();
+
+    fake.analyser.frequency = 430;
+    advanceFrames();
+    expect(screen.getByText('430.0 Гц')).toBeInTheDocument();
+  });
+
+  it('treats small detune within ±8 cents as in tune and re-arms after a larger deviation', async () => {
+    const { fake } = setup({
+      frequency: 110 * 2 ** (6 / 1200),
+    });
+    fireEvent.click(
+      within(getStringGroup()).getByRole('button', {
+        name: 'Струна 5: A2',
+      }),
+    );
+    await startMicrophone();
+    advanceFrames(5);
+    expect(getStatus()).toHaveTextContent('Строй');
+    expect(fake.oscillators).toHaveLength(2);
+
+    fake.analyser.frequency = 110 * 2 ** (10 / 1200);
+    advanceFrames(4);
+    expect(getStatus()).toHaveTextContent('Выше');
+    expect(fake.oscillators).toHaveLength(2);
+  });
+
+  it('shows microphone input level and hints for weak or overloaded signals', async () => {
+    const { fake } = setup({ frequency: 440 });
+    clickMode('Хроматический');
+    const meter = screen.getByRole('progressbar', {
+      name: 'Уровень сигнала микрофона',
+    });
+    expect(meter).toHaveAttribute('aria-valuenow', '0');
+
+    await startMicrophone();
+    advanceFrames();
+    expect(Number(meter.getAttribute('aria-valuenow'))).toBeGreaterThan(20);
+    expect(
+      screen.queryByText(/Сигнал слабый/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Сигнал перегружен/),
+    ).not.toBeInTheDocument();
+
+    fake.analyser.amplitude = 0.0004;
+    fake.analyser.frequency = 440;
+    advanceFrames(2);
+    expect(
+      screen.getByText('Сигнал слабый — поднесите микрофон ближе'),
+    ).toBeInTheDocument();
+
+    fake.analyser.amplitude = 1.2;
+    fake.analyser.frequency = 440;
+    advanceFrames(2);
+    expect(
+      screen.getByText('Сигнал перегружен — отодвиньте микрофон или играйте тише'),
+    ).toBeInTheDocument();
   });
 
   it('stops the microphone when unmounted', async () => {
