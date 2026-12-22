@@ -1,4 +1,9 @@
-import type { ProgressionId, ScaleId, SpelledNote } from '../domain/music';
+import type {
+  MinorProgressionId,
+  ProgressionId,
+  ScaleId,
+  SpelledNote,
+} from '../domain/music';
 
 export type LessonId =
   | 'why-circle'
@@ -105,6 +110,16 @@ export interface ProgressionCatalogEntry {
   readonly title: string;
   readonly romanNumerals: readonly string[];
   readonly chordsInC: readonly string[];
+  readonly description: string;
+  readonly usage: string;
+}
+
+export interface MinorProgressionCatalogEntry {
+  readonly id: MinorProgressionId;
+  readonly title: string;
+  readonly romanNumerals: readonly string[];
+  /** Example chords in A natural minor. */
+  readonly chordsInA: readonly string[];
   readonly description: string;
   readonly usage: string;
 }

@@ -25,7 +25,7 @@ export const SCALE_CARDS: readonly ScaleCard[] = [
         romanNumerals: 'I–V–vi–IV',
         chordsInC: 'C–G–Am–F',
         description:
-          'Мягкий оборот с относительным минором vi: добавляет минорный оттенок, не теряя мажорного центра.',
+          'Мягкий оборот с параллельным минором vi: добавляет минорный оттенок, не теряя мажорного центра.',
       },
       {
         id: 'ionian-I-vi-ii-V',
@@ -137,7 +137,7 @@ export const SCALE_CARDS: readonly ScaleCard[] = [
       },
       {
         id: 'lydian-I-vi-II',
-        title: 'Через относительный минор',
+        title: 'Через параллельный минор',
         romanNumerals: 'I–vi–II',
         chordsInC: 'C–Am–D',
         description:
@@ -189,7 +189,7 @@ export const SCALE_CARDS: readonly ScaleCard[] = [
     characteristicDegreeDescription:
       'Малая шестая ступень (b6) отличает эолийский (натуральный минор) от дорийского с натуральной шестой (6).',
     sound:
-      'Естественное минорное, меланхоличное и универсальное звучание; основа натурального минора и относительного минора мажорных тональностей.',
+      'Естественное минорное, меланхоличное и универсальное звучание; основа натурального минора и параллельного минора мажорных тональностей.',
     applications: [
       {
         id: 'aeolian-i-bVI-bVII',
@@ -209,11 +209,11 @@ export const SCALE_CARDS: readonly ScaleCard[] = [
       },
       {
         id: 'aeolian-i-bIII-bVII',
-        title: 'Через относительный мажор',
+        title: 'Через bIII и bVII',
         romanNumerals: 'i–bIII–bVII',
         chordsInC: 'Cm–Eb–Bb',
         description:
-          'Относительный мажор bIII и bVII смягчают минор, сохраняя эолийскую окраску.',
+          'Параллельный мажор bIII (Eb) и мажорный аккорд bVII (Bb) смягчают минор, сохраняя эолийскую окраску.',
       },
     ],
   },
@@ -285,7 +285,7 @@ export const SCALE_CARDS: readonly ScaleCard[] = [
         romanNumerals: 'I–vi–IV–V',
         chordsInC: 'C–Am–F–G',
         description:
-          'Подходит для вокальных и гитарных мелодий: относительный минор Am добавляет контраст перед возвратом к G.',
+          'Подходит для вокальных и гитарных мелодий: параллельный минор Am добавляет контраст перед возвратом к G.',
       },
     ],
   },

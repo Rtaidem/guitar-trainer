@@ -6,6 +6,7 @@ export type {
   Lesson,
   LessonExercise,
   LessonId,
+  MinorProgressionCatalogEntry,
   ProgressionCatalogEntry,
   ResolvedFingering,
   ResolvedFingeringCell,
@@ -15,7 +16,7 @@ export type {
 
 export { LESSONS } from './lessons';
 export { SCALE_CARDS } from './scales';
-export { PROGRESSION_CATALOG } from './progressions';
+export { MINOR_PROGRESSION_CATALOG, PROGRESSION_CATALOG } from './progressions';
 export {
   FINGERING_PATTERNS,
   getFingeringsForScale,

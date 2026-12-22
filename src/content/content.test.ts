@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest';
 import {
   FINGERING_PATTERNS,
   LESSONS,
+  MINOR_PROGRESSION_CATALOG,
   PROGRESSION_CATALOG,
   SCALE_CARDS,
 } from './index';
 import {
+  MINOR_PROGRESSION_IDS,
   PROGRESSION_IDS,
   SCALE_DEFINITIONS,
   SCALE_IDS,
@@ -18,6 +20,7 @@ import {
   formatNote,
   getCircleStep,
   getKeyInfo,
+  getMinorProgression,
   getModeFromParentMajor,
   getProgression,
   getScaleDefinition,
@@ -443,5 +446,47 @@ describe('progression catalog (FR-1 / FR-3 / P2-05)', () => {
     const gbTonic = chooseScaleTonic(6, 'ionian', 'flat');
     expect(formatNote(fSharpTonic)).toBe('F#');
     expect(formatNote(gbTonic)).toBe('Gb');
+  });
+
+  it('covers natural minor progressions with A-minor examples', () => {
+    expect(MINOR_PROGRESSION_CATALOG.length).toBeGreaterThanOrEqual(4);
+    expect(
+      new Set(MINOR_PROGRESSION_CATALOG.map((entry) => entry.id)).size,
+    ).toBe(MINOR_PROGRESSION_CATALOG.length);
+    expect(MINOR_PROGRESSION_CATALOG.map((entry) => entry.id).sort()).toEqual(
+      [...MINOR_PROGRESSION_IDS].sort(),
+    );
+
+    for (const entry of MINOR_PROGRESSION_CATALOG) {
+      expectNonEmptyString(entry.id, 'minorProgression.id');
+      expectNonEmptyString(entry.title, `${entry.id}.title`);
+      expectNonEmptyString(entry.description, `${entry.id}.description`);
+      expectNonEmptyString(entry.usage, `${entry.id}.usage`);
+      expect(entry.romanNumerals.length).toBeGreaterThanOrEqual(3);
+      expect(entry.chordsInA.length).toBe(entry.romanNumerals.length);
+
+      const core = getMinorProgression(parseNote('A'), entry.id);
+      expect(entry.romanNumerals).toEqual(core.romanNumerals);
+      expect(entry.chordsInA).toEqual(core.chords.map((chord) => chord.name));
+    }
+  });
+
+  it('uses parallel-key terminology instead of relative-key wording', () => {
+    const strings = collectStrings({
+      LESSONS,
+      SCALE_CARDS,
+      PROGRESSION_CATALOG,
+      MINOR_PROGRESSION_CATALOG,
+    });
+    const relativeKeyWord = /относительн(?:ый|ые|ого|ым|ому|ая|ую|ой|ых|ыми)/i;
+
+    expect(strings.length).toBeGreaterThan(0);
+    expect(
+      strings.filter((value) => relativeKeyWord.test(value)),
+      'use «параллельный» for relative keys in Russian',
+    ).toEqual([]);
+    expect(
+      strings.some((value) => /параллельн(?:ый|ые|ого|ым|ому|ая|ую|ой|ых|ыми)/i.test(value)),
+    ).toBe(true);
   });
 });
