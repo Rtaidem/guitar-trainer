@@ -143,6 +143,14 @@
 - **Сборка и публикация:** версия `0.2.0` (`package.json`, `package-lock.json`, `versionCode 2`, `versionName 0.2.0`); debug APK пересобран (`4 810 770` байт, SHA-256 `B55348D030DF192A5519961A0A728D1BDF6A6A9092F3209F54E0CAEDD7C7EBB2`, подпись v2, пакет `ru.guitarcircle.app`, разрешения только `INTERNET` и сигнатурное); PWA опубликована через push в `main` (GitHub Pages), APK прикреплён к релизу **v0.2.0**.
 - **Остаточные риски без изменений:** smoke APK на реальном Android, реальное звучание метронома, ручной диалог установки PWA/обновление SW двумя сборками, ручной скриндридер/axe, 9 dev-advisories `npm audit` (рантайм не затронут).
 
+### 2026-12-22 — центрирование десктопной раскладки (дополнение к v0.2.0)
+
+- **Причина:** на ширине ≥900 px `.app-main` имел `margin: 0` при `max-width: 78rem`, а `.app-header__inner` центрировался независимо — на мониторах шире ~1480 px контент прижимался влево после бокового меню, шапка не совпадала с контентом.
+- **Исправление (`src/styles.css`, только desktop ≥900 px):** `.app-main` — `width: 100%; max-width: 78rem; margin-inline: auto`; `.app-header` — левый отступ `calc(14.5rem + var(--space-6))`, правый `var(--space-6)`; `.app-header .app-header__inner` — `max-width: 74rem` (78rem − 2×2rem). Боковое меню остаётся слева; мобильная вёрстка не менялась.
+- **Регрессия:** в `e2e/responsive.spec.ts` добавлен тест «centers main content and brand in the desktop column» для 900, 1440 и 1920 px (симметричные поля main, выравнивание шапки по контенту, отсутствие overflow).
+- **Проверки:** `typecheck` exit 0; `lint` exit 0; unit — 32 файла, 681 тест; `test:e2e` — 28/28 для корня и 28/28 для `APP_BASE_PATH=/guitar-trainer/`; визуально проверены 1440×900 и 1920×1080.
+- **APK:** не пересобирался (изменение только десктопной раскладки); PWA обновлена через push в `main` и GitHub Pages. Отчёт дополнен: `docs/reports/v0.2.0-circle-minor-degrees.md`.
+
 ---
 
 ## 4. Принятые решения

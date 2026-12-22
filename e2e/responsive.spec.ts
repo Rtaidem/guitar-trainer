@@ -30,6 +30,59 @@ test.describe('Responsive layout', () => {
     await expect(nav.getByRole('button')).toHaveCount(5);
   });
 
+  test('centers main content and brand in the desktop column', async ({
+    page,
+  }) => {
+    for (const width of [900, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('./');
+
+      const metrics = await page.evaluate(() => {
+        const main = document.querySelector('main');
+        const brand = document.querySelector('.app-brand');
+        const nav = document.querySelector('nav');
+        const screenHeader = main?.querySelector('.screen-header');
+        if (!main || !brand || !nav) {
+          throw new Error('Missing layout elements');
+        }
+        const rect = (element: Element) => element.getBoundingClientRect();
+        const mainRect = rect(main);
+        const navRect = rect(nav);
+        const brandRect = rect(brand);
+        const viewport = document.documentElement.clientWidth;
+        return {
+          mainLeft: mainRect.left,
+          mainRight: mainRect.right,
+          navRight: navRect.right,
+          brandLeft: brandRect.left,
+          contentLeft: screenHeader
+            ? rect(screenHeader).left
+            : mainRect.left + 24,
+          gapLeft: mainRect.left - navRect.right,
+          gapRight: viewport - mainRect.right,
+          overflow: document.documentElement.scrollWidth - viewport,
+        };
+      });
+
+      expect(
+        metrics.navRight,
+        `nav vs main at ${width}px`,
+      ).toBeLessThanOrEqual(metrics.mainLeft);
+      expect(metrics.gapLeft, `left gutter at ${width}px`).toBeGreaterThanOrEqual(
+        0,
+      );
+      expect(
+        Math.abs(metrics.gapLeft - metrics.gapRight),
+        `main gutters at ${width}px`,
+      ).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(metrics.brandLeft - metrics.contentLeft),
+        `brand alignment at ${width}px`,
+      ).toBeLessThanOrEqual(2);
+      expect(metrics.overflow, `overflow at ${width}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
   test('lesson details and metronome states fit the viewport', async ({
     page,
   }) => {

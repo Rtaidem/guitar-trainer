@@ -71,7 +71,7 @@ npm run test:e2e       # build + Playwright на production-preview (127.0.0.1:4
 
 ```powershell
 $env:APP_BASE_PATH = "/guitar-trainer/"
-npm run test:e2e   # 26/26 на 360×800 и 1280×800, включая офлайн
+npm run test:e2e   # 28/28 на 360×800 и 1280×800, включая офлайн
 Remove-Item Env:APP_BASE_PATH
 ```
 
@@ -257,7 +257,8 @@ docs/                         — спецификация, план, журна
 ## Обновление v0.2.0 (пост-релизное)
 
 - **Что изменилось:** русская терминология «параллельный минор/мажор» вместо «относительный…» в UI, контенте, тестах и актуальных документах; на круге выбираются отдельно мажор и параллельный натуральный минор (24 ключа); на кольцах отображаются ступени диатонических аккордов выбранной тональности; панель деталей, прогрессии, шаг и порядок работают для минора; `Am` корректно показывает `i, III, iv, v, VI, VII`, а `Открыть лады/гриф` ведёт в `A Aeolian`.
-- **Проверки:** `npm run typecheck` и `npm run lint` — без ошибок; `npm test -- --run` — 32 файла, 681 тест; покрытие 98,37% statements / 95,77% branches / 99,68% functions / 98,33% lines; `npm run test:e2e` — 26/26 для корня и 26/26 для `APP_BASE_PATH=/guitar-trainer/`. Подробности и TDD-доказательства — в [`docs/reports/v0.2.0-circle-minor-degrees.md`](docs/reports/v0.2.0-circle-minor-degrees.md).
+- **Проверки:** `npm run typecheck` и `npm run lint` — без ошибок; `npm test -- --run` — 32 файла, 681 тест; покрытие 98,37% statements / 95,77% branches / 99,68% functions / 98,33% lines; `npm run test:e2e` — 28/28 для корня и 28/28 для `APP_BASE_PATH=/guitar-trainer/` (включая регрессионный тест центрирования на 900, 1440 и 1920 px). Подробности и TDD-доказательства — в [`docs/reports/v0.2.0-circle-minor-degrees.md`](docs/reports/v0.2.0-circle-minor-degrees.md).
+- **Десктопная раскладка (дополнение после релиза):** при ширине от 900 px основной контент центрируется в колонке справа от бокового меню (`margin-inline: auto`, `max-width: 78rem`), а блок названия в шапке выровнен по левому краю контента и центрирован вместе с ним (`.app-header` с левым отступом под меню, `.app-header .app-header__inner` шириной 74rem). Боковое меню остаётся слева; мобильная вёрстка не менялась. Проверено на 900, 1440 и 1920 px; горизонтального переполнения нет. Это изменение только для PWA/десктопа — APK v0.2.0 не пересобирался (на телефоне раскладка не изменилась).
 - **APK v0.2.0:** `android/app/build/outputs/apk/debug/app-debug.apk`, `versionCode 2`, `versionName 0.2.0`, размер **4 810 770 байт**, SHA-256 **`B55348D030DF192A5519961A0A728D1BDF6A6A9092F3209F54E0CAEDD7C7EBB2`**, debug-подпись v2, пакет `ru.guitarcircle.app`, разрешения только `INTERNET` и сигнатурное `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Релиз: <https://github.com/Rtaidem/guitar-trainer/releases/tag/v0.2.0>. Smoke-тест на Android-устройстве/эмуляторе по-прежнему не выполнялся (в окружении нет устройства и эмулятора).
 
 ## Статус этапов

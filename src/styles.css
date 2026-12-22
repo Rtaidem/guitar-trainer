@@ -241,11 +241,13 @@ textarea {
 
   .app-header {
     grid-column: 1 / -1;
-    padding: var(--space-4) var(--space-6);
+    padding: var(--space-4) var(--space-6) var(--space-4)
+      calc(14.5rem + var(--space-6));
   }
 
-  .app-brand {
-    margin: 0;
+  .app-header .app-header__inner {
+    /* 78rem main width minus its 2rem horizontal padding on both sides. */
+    max-width: 74rem;
   }
 
   .app-nav {
@@ -280,8 +282,9 @@ textarea {
   .app-main {
     grid-column: 2;
     grid-row: 2;
+    width: 100%;
     max-width: 78rem;
-    margin: 0;
+    margin-inline: auto;
     padding: var(--space-6) var(--space-6) var(--space-7);
   }
 }
