@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import {
   GUIDE_CHAPTERS,
   type GuideBlock,
   type GuideChapterId,
 } from '../../content';
 import { Button } from '../../components/ui/Button';
+import { scrollToTop } from '../../lib/scrollToTop';
 
 const ORDERED_CHAPTERS = [...GUIDE_CHAPTERS].sort(
   (left, right) => left.order - right.order,
@@ -13,6 +14,10 @@ const ORDERED_CHAPTERS = [...GUIDE_CHAPTERS].sort(
 export function GuideScreen() {
   const [activeChapterId, setActiveChapterId] =
     useState<GuideChapterId | null>(null);
+
+  useLayoutEffect(() => {
+    scrollToTop();
+  }, [activeChapterId]);
 
   const activeIndex = activeChapterId
     ? ORDERED_CHAPTERS.findIndex((chapter) => chapter.id === activeChapterId)

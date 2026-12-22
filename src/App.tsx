@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
 import {
   getCircleKeySelection,
@@ -19,6 +19,7 @@ import {
   type NavigationState,
 } from './lib/navigationHistory';
 import type { SectionId } from './lib/sections';
+import { scrollToTop } from './lib/scrollToTop';
 import { useNativeBackButton } from './native/useNativeBackButton';
 import { PwaNotices } from './pwa/PwaNotices';
 import { usePwaUpdates } from './pwa/usePwaUpdates';
@@ -83,6 +84,10 @@ export function App() {
   });
 
   const activeSection = navigation.activeSection;
+
+  useLayoutEffect(() => {
+    scrollToTop();
+  }, [activeSection]);
 
   /** Keeps the shared tonic/scale selection and the circle selection in sync. */
   const updateSelection = (tonic: SpelledNote, scaleId: ScaleId): void => {
