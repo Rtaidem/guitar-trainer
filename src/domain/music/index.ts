@@ -55,16 +55,22 @@ export type { KeySignature, KeySignatureType } from './keySignature';
 
 export {
   CIRCLE_SLOTS,
+  getCircleChordBadges,
   getCircleEntries,
   getCircleIndexForPitchClass,
+  getCircleKeySelection,
+  getCircleKeyStep,
   getCircleStep,
   getKeyInfo,
   getRelativeMinor,
   getRelativeMinorName,
 } from './circle';
 export type {
+  CircleChordBadge,
   CircleDirection,
   CircleEntry,
+  CircleKeyInput,
+  CircleKeySelection,
   CircleSlot,
   CircleStep,
   KeyInfo,
@@ -73,9 +79,14 @@ export type {
 
 export {
   DIATONIC_ROMAN_NUMERALS,
+  MINOR_DIATONIC_ROMAN_NUMERALS,
+  MINOR_PROGRESSION_DEFINITIONS,
+  MINOR_PROGRESSION_IDS,
   PROGRESSION_DEFINITIONS,
   PROGRESSION_IDS,
   getDiatonicChords,
+  getMinorProgression,
+  getMinorProgressions,
   getProgression,
   getProgressions,
 } from './chords';
@@ -83,6 +94,8 @@ export type {
   Chord,
   ChordQuality,
   DegreeNumber,
+  KeyQuality,
+  MinorProgressionId,
   Progression,
   ProgressionDefinition,
   ProgressionId,
