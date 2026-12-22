@@ -150,6 +150,42 @@ describe('detectPitch', () => {
     assertFrequency(samples, sampleRate, frequency, 8);
   });
 
+  it('recognises high E and other guitar strings despite acoustic body resonance at 110 Hz', () => {
+    const length = 4096;
+    for (const frequency of [329.63, 311.13, 293.66, 246.94]) {
+      const samples = new Float32Array(length);
+      for (let index = 0; index < length; index += 1) {
+        const time = index / sampleRate;
+        const phase = 2 * Math.PI * frequency * time;
+        const body = 2 * Math.PI * 110 * time;
+        const envelope = Math.exp(-2.5 * time);
+        samples[index] =
+          0.35 * Math.sin(body) +
+          envelope *
+            (0.28 * Math.sin(phase) +
+              0.2 * Math.sin(2 * phase + 0.3) +
+              0.12 * Math.sin(3 * phase + 0.6) +
+              0.06 * Math.sin(4 * phase + 0.9));
+      }
+      assertFrequency(samples, sampleRate, frequency, 10);
+    }
+  });
+
+  it('still resolves a genuine A2 even with weak fundamental and strong harmonics', () => {
+    const length = 4096;
+    const samples = new Float32Array(length);
+    const frequency = 110;
+    for (let index = 0; index < length; index += 1) {
+      const phase = (2 * Math.PI * frequency * index) / sampleRate;
+      samples[index] =
+        0.06 * Math.sin(phase) +
+        0.45 * Math.sin(2 * phase + 0.2) +
+        0.25 * Math.sin(3 * phase + 0.5) +
+        0.12 * Math.sin(4 * phase + 0.9);
+    }
+    assertFrequency(samples, sampleRate, frequency, 8);
+  });
+
   it('does not jump an octave when the second harmonic dominates', () => {
     const length = 4096;
     const samples = new Float32Array(length);

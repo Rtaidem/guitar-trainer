@@ -31,14 +31,27 @@ class FakeAnalyser {
   smoothingTimeConstant = 0;
   frequency = 110;
   amplitude = 0.5;
+  components: readonly { frequency: number; amplitude: number }[] | null = null;
   connect = vi.fn();
   disconnect = vi.fn();
   getFloatTimeDomainData = vi.fn((buffer: Float32Array) => {
     const sampleRate = this.owner.sampleRate;
     for (let index = 0; index < buffer.length; index += 1) {
-      buffer[index] =
-        this.amplitude *
-        Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
+      if (this.components) {
+        let value = 0;
+        for (const component of this.components) {
+          value +=
+            component.amplitude *
+            Math.sin(
+              (2 * Math.PI * component.frequency * index) / sampleRate,
+            );
+        }
+        buffer[index] = value;
+      } else {
+        buffer[index] =
+          this.amplitude *
+          Math.sin((2 * Math.PI * this.frequency * index) / sampleRate);
+      }
     }
   });
   private readonly owner: FakeAudioContext;
@@ -557,6 +570,36 @@ describe('TunerScreen', () => {
     expect(
       screen.getByText('Сигнал перегружен — отодвиньте микрофон или играйте тише'),
     ).toBeInTheDocument();
+  });
+
+  it('auto mode stays on high E when acoustic body resonance at 110 Hz is present', async () => {
+    const { fake } = setup();
+    fake.analyser.components = [
+      { frequency: 110, amplitude: 0.35 },
+      { frequency: 329.63, amplitude: 0.28 },
+      { frequency: 659.25, amplitude: 0.2 },
+      { frequency: 988.88, amplitude: 0.12 },
+      { frequency: 1318.5, amplitude: 0.06 },
+    ];
+    await startMicrophone();
+    advanceFrames(4);
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+    expect(screen.getByLabelText('Определённая нота')).toHaveTextContent('E4');
+    expect(getStatus()).toHaveTextContent('Строй');
+  });
+
+  it('requires three consistent frames before switching the auto-detected string', async () => {
+    const { fake } = setup({ frequency: 329.63 });
+    await startMicrophone();
+    advanceFrames();
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+
+    fake.analyser.frequency = 110;
+    advanceFrames(2);
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+
+    advanceFrames(1);
+    expect(screen.getByText('Струна 5 · A2')).toBeInTheDocument();
   });
 
   it('stops the microphone when unmounted', async () => {
