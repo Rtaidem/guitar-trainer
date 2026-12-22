@@ -1,7 +1,6 @@
 import {
   GUITAR_TUNING,
   MAX_FRET,
-  MODE_IDS,
   formatNote,
   getFretboard,
   getScaleDefinition,
@@ -277,18 +276,6 @@ function createWindowPattern(options: WindowPatternOptions): FingeringPattern {
   };
 }
 
-const MODE_POSITION_TWO_PATTERNS: readonly FingeringPattern[] = MODE_IDS.map(
-  (modeId) =>
-    createWindowPattern({
-      id: `${modeId}-position-2`,
-      scaleId: modeId,
-      name: 'Позиция 2: тоника на 5-й струне',
-      description:
-        'Пятиладовый бокс от тоники на 5-й струне: все ступени лада на шести струнах. Удобно, когда позиция от 6-й струны уходит слишком высоко.',
-      anchorString: 5,
-    }),
-);
-
 function createPentatonicBoxes(
   scaleId: 'majorPentatonic' | 'minorPentatonic',
 ): readonly FingeringPattern[] {
@@ -309,18 +296,7 @@ function createPentatonicBoxes(
 }
 
 export const FINGERING_PATTERNS: readonly FingeringPattern[] = [
-  ...MODE_IDS.flatMap((modeId) => {
-    const first = MODE_POSITION_ONE_PATTERNS.find(
-      (pattern) => pattern.scaleId === modeId,
-    );
-    const second = MODE_POSITION_TWO_PATTERNS.find(
-      (pattern) => pattern.scaleId === modeId,
-    );
-    if (!first || !second) {
-      throw new Error(`Missing fingering positions for ${modeId}`);
-    }
-    return [first, second];
-  }),
+  ...MODE_POSITION_ONE_PATTERNS,
   ...createPentatonicBoxes('majorPentatonic'),
   ...createPentatonicBoxes('minorPentatonic'),
 ];
