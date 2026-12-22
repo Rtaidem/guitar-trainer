@@ -161,7 +161,7 @@ export function ModesScreen({
         </p>
       </Card>
 
-      <Card className="scale-card">
+      <Card className="fingering-card">
         <section className="scale-fingering" aria-label="Аппликатура">
           <h3>Аппликатура</h3>
           {patterns.length > 1 ? (
