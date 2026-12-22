@@ -343,19 +343,19 @@ export function CircleScreen({
             ))}
           </ul>
 
-          <Card className="step-card" aria-label="Шаг по кругу">
+          <section className="step-card" aria-label="Шаг по кругу">
             <h3>Шаг по кругу</h3>
             <p>
               {directionName}: {relationName}
             </p>
             <p>{`Следующая тональность: ${keySignatureStep}`}</p>
-          </Card>
+          </section>
 
-          <Card className="order-card" aria-label="Порядок по кругу">
+          <section className="order-card" aria-label="Порядок по кругу">
             <h3>Порядок по кругу</h3>
             <p>{directionSummary}</p>
             <p className="order-card__keys">{orderKeys.join(' → ')}</p>
-          </Card>
+          </section>
 
           <section className="progressions" aria-label="Типовые прогрессии">
             <h3>Типовые прогрессии</h3>

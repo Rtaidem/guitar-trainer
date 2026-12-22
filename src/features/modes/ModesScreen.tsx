@@ -254,7 +254,7 @@ export function ModesScreen({
         <section className="scale-contexts" aria-label="Два контекста получения">
           <h3>Два контекста получения</h3>
           <div className="scale-contexts__grid">
-            <Card className="context-card" aria-label="От той же тоники">
+            <section className="context-card" aria-label="От той же тоники">
               <h4>От той же тоники</h4>
               {modeId ? (
                 <>
@@ -295,9 +295,9 @@ export function ModesScreen({
                   </p>
                 </>
               )}
-            </Card>
+            </section>
 
-            <Card
+            <section
               className="context-card"
               aria-label="От родительской мажорной гаммы"
             >
@@ -321,7 +321,7 @@ export function ModesScreen({
                   гамма для него не определяется.
                 </p>
               )}
-            </Card>
+            </section>
           </div>
         </section>
 

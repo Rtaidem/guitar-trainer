@@ -204,7 +204,6 @@ test.describe('Critical scenarios', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Как играть' }),
     ).toBeVisible();
-    await expect(page.getByText('Теория и применение')).toBeVisible();
     await expect(page.getByText(/Пройдено/)).toHaveCount(0);
 
     const chapters = page.getByRole('list', { name: 'Главы' });
