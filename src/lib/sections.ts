@@ -1,10 +1,10 @@
 export const SECTIONS = [
+  { id: 'tuner', label: 'Тюнер' },
   { id: 'circle', label: 'Круг' },
-  { id: 'lessons', label: 'Как играть' },
   { id: 'modes', label: 'Лады' },
   { id: 'fretboard', label: 'Гриф' },
   { id: 'metronome', label: 'Метроном' },
-  { id: 'tuner', label: 'Тюнер' },
+  { id: 'lessons', label: 'Как играть' },
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];

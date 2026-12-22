@@ -6,7 +6,7 @@ export interface NavigationState {
 }
 
 export const INITIAL_NAVIGATION_STATE: NavigationState = {
-  activeSection: 'circle',
+  activeSection: 'tuner',
   history: [],
 };
 
@@ -39,7 +39,7 @@ export function goBack(state: NavigationState): BackResult {
       handled: true,
     };
   }
-  if (state.activeSection !== 'circle') {
+  if (state.activeSection !== 'tuner') {
     return {
       state: INITIAL_NAVIGATION_STATE,
       handled: true,

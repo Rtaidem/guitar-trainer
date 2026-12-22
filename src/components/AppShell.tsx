@@ -62,11 +62,12 @@ export function AppShell({
               className={
                 active ? 'nav-item nav-item--active' : 'nav-item'
               }
+              aria-label={section.label}
+              title={section.label}
               aria-current={active ? 'page' : undefined}
               onClick={() => onNavigate(section.id)}
             >
               <SectionIcon section={section.id} />
-              <span>{section.label}</span>
             </button>
           );
         })}

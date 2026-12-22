@@ -4,9 +4,9 @@ const config: CapacitorConfig = {
   appId: 'ru.guitarcircle.app',
   appName: 'Круг гитариста',
   webDir: 'dist',
-  backgroundColor: '#12100e',
+  backgroundColor: '#0d0f12',
   android: {
-    backgroundColor: '#12100e',
+    backgroundColor: '#0d0f12',
   },
   plugins: {
     SystemBars: {

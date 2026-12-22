@@ -18,6 +18,18 @@ test.describe('Responsive layout', () => {
     page,
   }) => {
     await page.goto('./');
+    const nav = page.getByRole('navigation', { name: 'Разделы приложения' });
+    const navButtons = nav.getByRole('button');
+    await expect(navButtons).toHaveCount(6);
+    await expect(navButtons).toHaveText(['', '', '', '', '', '']);
+    expect(
+      await navButtons.evaluateAll((buttons) =>
+        buttons.map((button) => button.getAttribute('aria-label')),
+      ),
+    ).toEqual(['Тюнер', 'Круг', 'Лады', 'Гриф', 'Метроном', 'Как играть']);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Тюнер' }),
+    ).toBeVisible();
 
     for (const section of SECTIONS) {
       await gotoSection(page, section.label);
@@ -26,15 +38,6 @@ test.describe('Responsive layout', () => {
       ).toBeVisible();
       await expectNoHorizontalOverflow(page);
     }
-
-    const nav = page.getByRole('navigation', { name: 'Разделы приложения' });
-    const navButtons = nav.getByRole('button');
-    await expect(navButtons).toHaveCount(6);
-    await expect(navButtons).toHaveText(['', '', '', '', '', '']);
-    await expect(navButtons).toHaveAttribute('aria-label', /^(Тюнер|Круг|Лады|Гриф|Метроном|Как играть)$/);
-    await expect(
-      page.getByRole('heading', { level: 1, name: 'Тюнер' }),
-    ).toBeVisible();
   });
 
   test('centers main content and brand in the desktop column', async ({
@@ -43,6 +46,7 @@ test.describe('Responsive layout', () => {
     for (const width of [900, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('./');
+      await gotoSection(page, 'Круг');
 
       const metrics = await page.evaluate(() => {
         const main = document.querySelector('main');

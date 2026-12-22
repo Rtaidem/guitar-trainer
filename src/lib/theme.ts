@@ -3,8 +3,8 @@ export type ThemeMode = 'dark' | 'light';
 export const THEME_STORAGE_KEY = 'guitar-circle:theme:v1';
 
 export const THEME_COLORS: Readonly<Record<ThemeMode, string>> = {
-  dark: '#1a1410',
-  light: '#f7f1e7',
+  dark: '#0d0f12',
+  light: '#f6f5f2',
 };
 
 export function isThemeMode(value: unknown): value is ThemeMode {
