@@ -680,7 +680,7 @@ textarea {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
     'symbol value'
-    'role value';
+    'role role';
   align-items: center;
   gap: 0 var(--space-2);
   padding: var(--space-3);
@@ -697,8 +697,10 @@ textarea {
 
 .degree-role {
   grid-area: role;
+  margin-top: 0.15rem;
   color: var(--color-text-muted);
   font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .degree-grid strong {
@@ -706,6 +708,94 @@ textarea {
   justify-self: end;
   font-size: 1.15rem;
   white-space: nowrap;
+}
+
+.circle-modes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mode-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: var(--space-2);
+}
+
+.mode-grid li {
+  min-width: 0;
+}
+
+.mode-item {
+  width: 100%;
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.5rem var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.mode-item:hover {
+  background: var(--color-surface-raised);
+  border-color: var(--color-border-strong);
+}
+
+.mode-item--active,
+.mode-item--active:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+}
+
+.mode-item__degree {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-accent-strong);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.mode-item--active .mode-item__degree {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.mode-item__body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.mode-item__title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.mode-item__meta {
+  color: var(--color-text-muted);
+  font-size: 0.74rem;
+  line-height: 1.25;
 }
 
 .chord-list {

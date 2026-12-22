@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   MINOR_PROGRESSION_CATALOG,
   PROGRESSION_CATALOG,
+  SCALE_CARDS,
 } from '../../content';
 import {
   formatNote,
@@ -11,9 +12,12 @@ import {
   getCircleKeyStep,
   getDiatonicChords,
   getKeyInfo,
+  getMinorKeyCharacteristics,
   getMinorProgression,
+  getModesFromParentMajor,
   getProgression,
   getRelativeMinor,
+  notesEqual,
   parseNote,
   type CircleDirection,
   type KeyQuality,
@@ -50,6 +54,8 @@ const SPELLING_OPTIONS: readonly { value: 'F#' | 'Gb'; label: string }[] = [
 ];
 
 const F_SHARP_SLOT = 6;
+const MODE_ROMAN_NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'] as const;
+const SCALE_CARD_BY_ID = new Map(SCALE_CARDS.map((card) => [card.id, card]));
 
 export function CircleScreen({
   selectedTonic,
@@ -62,6 +68,7 @@ export function CircleScreen({
   const isMinor = selectedQuality === 'minor';
   const selection = getCircleKeySelection(selectedTonic, selectedQuality);
   const selectedIndex = selection.slotIndex;
+  const openScaleId: ScaleId = isMinor ? 'aeolian' : 'ionian';
   const entries = getCircleEntries(
     selection.tonic.accidental < 0 ? 'flat' : 'sharp',
   );
@@ -81,6 +88,21 @@ export function CircleScreen({
     quality: selectedQuality,
   });
   const diatonicChords = getDiatonicChords(selectedKeyTonic, selectedQuality);
+  const minorFacts = isMinor
+    ? getMinorKeyCharacteristics(selectedKeyTonic)
+    : null;
+  const modes = getModesFromParentMajor(majorTonic).map((mode) => {
+    const card = SCALE_CARD_BY_ID.get(mode.modeId);
+    if (!card) {
+      throw new Error(`Missing scale card for ${mode.modeId}`);
+    }
+    return {
+      ...mode,
+      card,
+      active:
+        mode.modeId === openScaleId && notesEqual(mode.tonic, selectedKeyTonic),
+    };
+  });
   const step = getCircleKeyStep(selectedKeyTonic, selectedQuality, direction);
   const stepKeyName = (note: SpelledNote): string =>
     `${formatNote(note)}${isMinor ? 'm' : ''}`;
@@ -119,9 +141,9 @@ export function CircleScreen({
         { symbol: 'iv', role: 'субдоминанта', value: diatonicChords[3].name },
         { symbol: 'v', role: 'доминанта', value: diatonicChords[4].name },
         {
-          symbol: 'III',
-          role: 'параллельный мажор',
-          value: diatonicChords[2].name,
+          symbol: 'VI',
+          role: 'пониженная шестая (b6)',
+          value: diatonicChords[5].name,
         },
       ]
     : [
@@ -162,7 +184,6 @@ export function CircleScreen({
   };
 
   const spellingValue = majorTonic.accidental < 0 ? 'Gb' : 'F#';
-  const openScaleId: ScaleId = isMinor ? 'aeolian' : 'ionian';
 
   return (
     <div className="screen circle-screen">
@@ -171,7 +192,7 @@ export function CircleScreen({
         <h1>Круг</h1>
         <p className="lead">
           Выберите мажорную или параллельную минорную тональность на круге —
-          увидите ключевые знаки, параллельную тональность, ступени,
+          увидите ключевые знаки, параллельную тональность, ступени, лады,
           диатонические аккорды и типовые прогрессии.
         </p>
       </div>
@@ -259,6 +280,45 @@ export function CircleScreen({
               </li>
             ))}
           </ul>
+          {isMinor && minorFacts ? (
+            <p className="hint">
+              {`Характерная ступень натурального минора — пониженная шестая (b6): ${formatNote(minorFacts.characteristicNote)} (${minorFacts.characteristicChord.romanNumeral}). Доминанта натурального минора минорная (${minorFacts.naturalDominant.name}, v); в гармоническом миноре она становится мажорной (${minorFacts.harmonicDominantName}, V) за счёт повышенной VII ступени.`}
+            </p>
+          ) : null}
+
+          <section className="circle-modes" aria-label="Лады тональности">
+            <h3>Лады</h3>
+            <p className="hint">
+              {`Семь ладов гаммы ${formatNote(majorTonic)} major. Нажмите на лад, чтобы открыть его в разделе «Лады».`}
+            </p>
+            <ul className="mode-grid" aria-label="Лады тональности">
+              {modes.map(({ modeId, degree, tonic, card, active }) => (
+                <li key={modeId}>
+                  <button
+                    type="button"
+                    className={
+                      active ? 'mode-item mode-item--active' : 'mode-item'
+                    }
+                    aria-label={`${formatNote(tonic)} ${card.russianName} (${card.englishName}), ступень ${degree}${active ? ', лад выбранной тональности' : ''}`}
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => onOpenSection('modes', tonic, modeId)}
+                  >
+                    <span className="mode-item__degree" aria-hidden="true">
+                      {MODE_ROMAN_NUMERALS[degree - 1] ?? String(degree)}
+                    </span>
+                    <span className="mode-item__body">
+                      <span className="mode-item__title">
+                        {`${formatNote(tonic)} ${card.russianName}`}
+                      </span>
+                      <span className="mode-item__meta">
+                        {`${card.englishName} · характерная ступень ${card.characteristicDegree}`}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <h3>Диатонические аккорды</h3>
           {isMinor ? (

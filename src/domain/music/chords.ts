@@ -100,6 +100,36 @@ export function getDiatonicChords(
   });
 }
 
+export interface MinorKeyCharacteristics {
+  readonly characteristicDegree: 'b6';
+  readonly characteristicNote: SpelledNote;
+  readonly characteristicChord: Chord;
+  readonly naturalDominant: Chord;
+  readonly harmonicDominantName: string;
+}
+
+/**
+ * Explains the characteristic natural-minor sixth (b6, VI) and contrasts the
+ * natural-minor dominant (v, minor) with the harmonic-minor dominant (V,
+ * major). Only root names are returned for the harmonic dominant so keys such
+ * as D# minor do not surface double accidentals in the UI.
+ */
+export function getMinorKeyCharacteristics(
+  tonicMinor: SpelledNote,
+): MinorKeyCharacteristics {
+  const chords = getDiatonicChords(tonicMinor, 'minor');
+  const characteristicChord = chords[5];
+  const naturalDominant = chords[4];
+
+  return {
+    characteristicDegree: 'b6',
+    characteristicNote: characteristicChord.root,
+    characteristicChord,
+    naturalDominant,
+    harmonicDominantName: formatNote(naturalDominant.root),
+  };
+}
+
 export const PROGRESSION_IDS = [
   'I-V-vi-IV',
   'I-IV-V',

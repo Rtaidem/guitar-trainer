@@ -258,7 +258,7 @@ describe('CircleScreen', () => {
       ),
     ).toBeInTheDocument();
     expect(
-      within(details).getByText(/доминанта минорная \(Em, v\)/),
+      within(details).getByText(/минорная \(Em, v\)/),
     ).toBeInTheDocument();
     expect(
       within(details).getByText(/становится мажорной \(E, V\)/),

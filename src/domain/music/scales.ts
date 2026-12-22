@@ -307,6 +307,12 @@ export function getModeFromParentMajor(
   };
 }
 
+export function getModesFromParentMajor(
+  parentMajor: SpelledNote,
+): readonly ModeFromParentMajor[] {
+  return MODE_IDS.map((modeId) => getModeFromParentMajor(parentMajor, modeId));
+}
+
 export function getModeParentMajor(
   modeTonic: SpelledNote,
   modeId: ModeId,
