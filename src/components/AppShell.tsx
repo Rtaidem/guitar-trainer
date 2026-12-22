@@ -43,12 +43,7 @@ export function AppShell({
                 />
               </svg>
             </span>
-            <div>
-              <p className="app-brand__title">Круг гитариста</p>
-              <p className="app-brand__subtitle">
-                Офлайн-тренажёр для гитаристов
-              </p>
-            </div>
+            <p className="app-brand__title">Круг гитариста</p>
           </div>
           <div className="app-header__actions">
             <PwaInstallButton />

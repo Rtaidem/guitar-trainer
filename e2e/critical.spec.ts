@@ -76,9 +76,9 @@ test.describe('Critical scenarios', () => {
     await page.goto('./');
     const modes = page.getByRole('list', { name: 'Лады тональности' });
     await expect(modes.getByRole('button')).toHaveCount(7);
-    await expect(modes).toContainText('C Ионийский');
-    await expect(modes).toContainText('D Дорийский');
-    await expect(modes).toContainText('B Локрийский');
+    await expect(modes).toContainText('C · Ионийский (Ionian)');
+    await expect(modes).toContainText('D · Дорийский (Dorian)');
+    await expect(modes).toContainText('B · Локрийский (Locrian)');
     await expect(
       modes.getByRole('button', {
         name: 'C Ионийский (Ionian), ступень 1, ваша тональность',

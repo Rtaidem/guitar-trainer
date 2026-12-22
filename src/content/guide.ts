@@ -155,7 +155,7 @@ export const GUIDE_CHAPTERS: readonly GuideChapter[] = [
       },
       {
         type: 'paragraph',
-        text: 'В панели выбранной тональности также показаны семь ладов её родительской мажорной гаммы — от ионийского на I ступени до локрийского на VII. Для C major это C Ionian, D Dorian, E Phrygian, F Lydian, G Mixolydian, A Aeolian и B Locrian. Нажмите на лад, чтобы открыть его в разделе «Лады» с нужной тоникой.',
+        text: 'В панели выбранной тональности также показаны семь ладов её родительской мажорной гаммы — от ионийского на I ступени до локрийского на VII. Для C major это C Ionian, D Dorian, E Phrygian, F Lydian, G Mixolydian, A Aeolian и B Locrian. Лад выбранной тональности подсвечен (для C major — C Ionian, для A minor — A Aeolian); нажмите на лад, чтобы открыть его в разделе «Лады» с нужной тоникой.',
       },
       {
         type: 'example',

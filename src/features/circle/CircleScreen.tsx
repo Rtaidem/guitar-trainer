@@ -103,6 +103,10 @@ export function CircleScreen({
         mode.modeId === openScaleId && notesEqual(mode.tonic, selectedKeyTonic),
     };
   });
+  const activeMode = modes.find((mode) => mode.active);
+  if (!activeMode) {
+    throw new Error(`Missing active mode for ${selectedKeyName}`);
+  }
   const step = getCircleKeyStep(selectedKeyTonic, selectedQuality, direction);
   const stepKeyName = (note: SpelledNote): string =>
     `${formatNote(note)}${isMinor ? 'm' : ''}`;
@@ -287,9 +291,9 @@ export function CircleScreen({
           ) : null}
 
           <section className="circle-modes" aria-label="Лады тональности">
-            <h3>Лады</h3>
+            <h3>{`Лады гаммы ${formatNote(majorTonic)} major`}</h3>
             <p className="hint">
-              {`Семь ладов гаммы ${formatNote(majorTonic)} major. Нажмите на лад, чтобы открыть его в разделе «Лады».`}
+              {`Выбранная тональность ${selectedKeyName} — это ${formatNote(activeMode.tonic)} ${activeMode.card.russianName} (${activeMode.card.englishName}), ступень ${activeMode.degree}. Остальные лады начинаются с других ступеней этой же гаммы. Нажмите на лад, чтобы открыть его в разделе «Лады».`}
             </p>
             <ul className="mode-grid" aria-label="Лады тональности">
               {modes.map(({ modeId, degree, tonic, card, active }) => (
@@ -299,8 +303,9 @@ export function CircleScreen({
                     className={
                       active ? 'mode-item mode-item--active' : 'mode-item'
                     }
-                    aria-label={`${formatNote(tonic)} ${card.russianName} (${card.englishName}), ступень ${degree}${active ? ', лад выбранной тональности' : ''}`}
+                    aria-label={`${formatNote(tonic)} ${card.russianName} (${card.englishName}), ступень ${degree}${active ? ', ваша тональность' : ''}`}
                     aria-current={active ? 'true' : undefined}
+                    title="Открыть в разделе «Лады»"
                     onClick={() => onOpenSection('modes', tonic, modeId)}
                   >
                     <span className="mode-item__degree" aria-hidden="true">
@@ -308,11 +313,16 @@ export function CircleScreen({
                     </span>
                     <span className="mode-item__body">
                       <span className="mode-item__title">
-                        {`${formatNote(tonic)} ${card.russianName}`}
+                        {`${formatNote(tonic)} · ${card.russianName} (${card.englishName})`}
                       </span>
-                      <span className="mode-item__meta">
-                        {`${card.englishName} · характерная ступень ${card.characteristicDegree}`}
-                      </span>
+                      {active ? (
+                        <span className="mode-item__badge">
+                          ваша тональность
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="mode-item__arrow" aria-hidden="true">
+                      →
                     </span>
                   </button>
                 </li>
