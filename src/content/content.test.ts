@@ -230,6 +230,9 @@ describe('guide chapters content (FR-2)', () => {
     expect(circleDegrees).toContain('C major');
     expect(circleDegrees).toContain('Am = vi');
     expect(circleDegrees).toContain('A minor');
+    expect(circleDegrees).toContain('b6');
+    expect(circleDegrees).toContain('VI');
+    expect(circleDegrees).toContain('гармоническом миноре');
 
     const progressions = collectStrings(
       requireChapter('circle-progressions'),

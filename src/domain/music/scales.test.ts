@@ -20,6 +20,7 @@ import {
   getModeAlterations,
   getModeFromParentMajor,
   getModeParentMajor,
+  getModesFromParentMajor,
   getScaleDefinition,
   getScaleForPitchClass,
   getScaleSpellingOptions,
@@ -434,6 +435,43 @@ describe('two ways of deriving a mode', () => {
         buildScale(tonic, modeId).map(formatNote),
       );
     }
+  });
+
+  it('lists all seven modes for a parent major scale', () => {
+    const cModes = getModesFromParentMajor(parseNote('C'));
+    expect(cModes.map((mode) => mode.modeId)).toEqual([...MODE_IDS]);
+    expect(cModes.map((mode) => mode.degree)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(cModes.map((mode) => formatNote(mode.tonic))).toEqual([
+      'C',
+      'D',
+      'E',
+      'F',
+      'G',
+      'A',
+      'B',
+    ]);
+
+    const fSharpModes = getModesFromParentMajor(parseNote('F#'));
+    expect(fSharpModes.map((mode) => formatNote(mode.tonic))).toEqual([
+      'F#',
+      'G#',
+      'A#',
+      'B',
+      'C#',
+      'D#',
+      'E#',
+    ]);
+
+    const gFlatModes = getModesFromParentMajor(parseNote('Gb'));
+    expect(gFlatModes.map((mode) => formatNote(mode.tonic))).toEqual([
+      'Gb',
+      'Ab',
+      'Bb',
+      'Cb',
+      'Db',
+      'Eb',
+      'F',
+    ]);
   });
 
   it('rejects mode-only helpers for pentatonic identifiers at runtime', () => {

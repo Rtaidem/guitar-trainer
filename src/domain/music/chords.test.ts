@@ -4,6 +4,7 @@ import {
   PROGRESSION_DEFINITIONS,
   PROGRESSION_IDS,
   getDiatonicChords,
+  getMinorKeyCharacteristics,
   getProgression,
   getProgressions,
   type ProgressionId,
@@ -350,5 +351,45 @@ describe('progression catalog and transposition', () => {
     expect(() =>
       getProgression(parseNote('C'), 'I-ii-iii' as ProgressionId),
     ).toThrow(/progression/i);
+  });
+});
+
+describe('minor key characteristics', () => {
+  it.each([
+    ['A', 'F', 'F', 'Em', 'E'],
+    ['E', 'C', 'C', 'Bm', 'B'],
+    ['B', 'G', 'G', 'F#m', 'F#'],
+    ['F#', 'D', 'D', 'C#m', 'C#'],
+    ['C#', 'A', 'A', 'G#m', 'G#'],
+    ['G#', 'E', 'E', 'D#m', 'D#'],
+    ['Eb', 'Cb', 'Cb', 'Bbm', 'Bb'],
+    ['Bb', 'Gb', 'Gb', 'Fm', 'F'],
+    ['F', 'Db', 'Db', 'Cm', 'C'],
+    ['C', 'Ab', 'Ab', 'Gm', 'G'],
+    ['G', 'Eb', 'Eb', 'Dm', 'D'],
+    ['D', 'Bb', 'Bb', 'Am', 'A'],
+  ] as const)(
+    'identifies b6 (VI) and the natural/harmonic dominants in %s minor',
+    (tonicName, b6Note, viChord, naturalDominant, harmonicDominant) => {
+      const facts = getMinorKeyCharacteristics(parseNote(tonicName));
+
+      expect(facts.characteristicDegree).toBe('b6');
+      expect(formatNote(facts.characteristicNote)).toBe(b6Note);
+      expect(facts.characteristicChord.romanNumeral).toBe('VI');
+      expect(facts.characteristicChord.quality).toBe('major');
+      expect(facts.characteristicChord.name).toBe(viChord);
+      expect(facts.naturalDominant.romanNumeral).toBe('v');
+      expect(facts.naturalDominant.quality).toBe('minor');
+      expect(facts.naturalDominant.name).toBe(naturalDominant);
+      expect(facts.harmonicDominantName).toBe(harmonicDominant);
+    },
+  );
+
+  it('keeps D# minor spellings free of double accidentals', () => {
+    const facts = getMinorKeyCharacteristics(parseNote('D#'));
+    expect(formatNote(facts.characteristicNote)).toBe('B');
+    expect(facts.characteristicChord.name).toBe('B');
+    expect(facts.naturalDominant.name).toBe('A#m');
+    expect(facts.harmonicDominantName).toBe('A#');
   });
 });

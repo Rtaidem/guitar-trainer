@@ -245,10 +245,24 @@ describe('CircleScreen', () => {
     expect(within(degrees).getByText('i')).toBeInTheDocument();
     expect(within(degrees).getByText('iv')).toBeInTheDocument();
     expect(within(degrees).getByText('v')).toBeInTheDocument();
-    expect(within(degrees).getByText('III')).toBeInTheDocument();
+    expect(within(degrees).getByText('VI')).toBeInTheDocument();
+    expect(within(degrees).getByText('пониженная шестая (b6)')).toBeInTheDocument();
+    expect(within(degrees).queryByText('III')).not.toBeInTheDocument();
+    expect(within(degrees).queryByText('параллельный мажор')).not.toBeInTheDocument();
     expect(within(degrees).getByText('тоника')).toBeInTheDocument();
-    expect(within(degrees).getByText('параллельный мажор')).toBeInTheDocument();
+    expect(within(degrees).getAllByText('F').length).toBeGreaterThanOrEqual(1);
     expect(within(degrees).getAllByText('Am').length).toBeGreaterThanOrEqual(1);
+    expect(
+      within(details).getByText(
+        /Характерная ступень натурального минора — пониженная шестая \(b6\): F \(VI\)/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(details).getByText(/доминанта минорная \(Em, v\)/),
+    ).toBeInTheDocument();
+    expect(
+      within(details).getByText(/становится мажорной \(E, V\)/),
+    ).toBeInTheDocument();
 
     const diatonic = within(details).getByRole('list', {
       name: 'Диатонические аккорды',
@@ -291,6 +305,100 @@ describe('CircleScreen', () => {
     expect(
       screen.getByRole('region', { name: 'Порядок по кругу' }),
     ).toHaveTextContent('Am → Dm → Gm → Cm');
+  });
+
+  it('shows the seven modes of the parent major scale and opens a mode from the circle', () => {
+    const { onOpenSection } = renderCircle();
+
+    const details = screen.getByRole('region', { name: 'Тональность C' });
+    const modes = within(details).getByRole('list', {
+      name: 'Лады тональности',
+    });
+    const buttons = within(modes).getAllByRole('button');
+    expect(buttons).toHaveLength(7);
+    expect(
+      buttons.map(
+        (button) => button.querySelector('.mode-item__title')?.textContent,
+      ),
+    ).toEqual([
+      'C Ионийский',
+      'D Дорийский',
+      'E Фригийский',
+      'F Лидийский',
+      'G Миксолидийский',
+      'A Эолийский',
+      'B Локрийский',
+    ]);
+    expect(
+      within(modes).getByRole('button', {
+        name: 'C Ионийский (Ionian), ступень 1, лад выбранной тональности',
+      }),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(
+      within(modes).getByRole('button', {
+        name: 'D Дорийский (Dorian), ступень 2',
+      }),
+    ).not.toHaveAttribute('aria-current');
+
+    fireEvent.click(
+      within(modes).getByRole('button', {
+        name: 'D Дорийский (Dorian), ступень 2',
+      }),
+    );
+    expect(onOpenSection).toHaveBeenLastCalledWith(
+      'modes',
+      parseNote('D'),
+      'dorian',
+    );
+
+    fireEvent.click(
+      within(modes).getByRole('button', {
+        name: 'G Миксолидийский (Mixolydian), ступень 5',
+      }),
+    );
+    expect(onOpenSection).toHaveBeenLastCalledWith(
+      'modes',
+      parseNote('G'),
+      'mixolydian',
+    );
+
+    fireEvent.click(minorSlice('A минор (Am), параллельный мажор C'));
+    const minorDetails = screen.getByRole('region', { name: 'Тональность Am' });
+    const minorModes = within(minorDetails).getByRole('list', {
+      name: 'Лады тональности',
+    });
+    expect(within(minorModes).getAllByRole('button')).toHaveLength(7);
+    expect(
+      within(minorModes).getByRole('button', {
+        name: 'A Эолийский (Aeolian), ступень 6, лад выбранной тональности',
+      }),
+    ).toHaveAttribute('aria-current', 'true');
+    expect(
+      within(minorModes).getByRole('button', {
+        name: 'C Ионийский (Ionian), ступень 1',
+      }),
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('updates mode spellings for F# and Gb parent major scales', () => {
+    renderCircle();
+
+    fireEvent.click(majorSlice('F#', 'D#m'));
+    let modes = screen.getByRole('list', { name: 'Лады тональности' });
+    expect(
+      within(modes).getByRole('button', { name: /^E# Локрийский/ }),
+    ).toBeInTheDocument();
+    expect(modes).not.toHaveTextContent(/Gb/);
+
+    const spelling = screen.getByRole('group', {
+      name: 'Написание тональности',
+    });
+    fireEvent.click(within(spelling).getByRole('button', { name: 'Gb' }));
+    modes = screen.getByRole('list', { name: 'Лады тональности' });
+    expect(
+      within(modes).getByRole('button', { name: /^Cb Лидийский/ }),
+    ).toBeInTheDocument();
+    expect(modes).not.toHaveTextContent(/F#/);
   });
 
   it('switches F# and Gb for major keys and keeps chord spellings accurate', () => {

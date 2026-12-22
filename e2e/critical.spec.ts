@@ -70,6 +70,37 @@ test.describe('Critical scenarios', () => {
     await expect(page.getByText('Тоника Gb')).toBeVisible();
   });
 
+  test('circle: shows the seven modes of the selected key and opens a mode', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    const modes = page.getByRole('list', { name: 'Лады тональности' });
+    await expect(modes.getByRole('button')).toHaveCount(7);
+    await expect(modes).toContainText('C Ионийский');
+    await expect(modes).toContainText('D Дорийский');
+    await expect(modes).toContainText('B Локрийский');
+    await expect(
+      modes.getByRole('button', {
+        name: 'C Ионийский (Ionian), ступень 1, лад выбранной тональности',
+      }),
+    ).toHaveAttribute('aria-current', 'true');
+
+    await modes
+      .getByRole('button', { name: 'D Дорийский (Dorian), ступень 2' })
+      .click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Дорийский (Dorian)' }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('group', { name: 'Тоника' })
+        .getByRole('button', { name: 'D', exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('circle: selecting A minor shows correct degrees and opens A Aeolian', async ({
     page,
   }) => {
@@ -85,6 +116,16 @@ test.describe('Critical scenarios', () => {
     await expect(panel).toBeVisible();
     await expect(panel.locator('.key-facts')).toContainText('Параллельный мажор');
     await expect(panel.locator('.key-facts')).toContainText('C');
+    const mainDegrees = panel.getByRole('list', {
+      name: 'Главные ступени тональности',
+    });
+    await expect(mainDegrees).toContainText('VI');
+    await expect(mainDegrees).toContainText('пониженная шестая (b6)');
+    await expect(mainDegrees).not.toContainText('III');
+    await expect(panel).toContainText(
+      'Характерная ступень натурального минора — пониженная шестая (b6): F (VI)',
+    );
+    await expect(panel).toContainText('становится мажорной (E, V)');
     await expect(
       panel.getByRole('article', { name: 'i–VI–III–VII' }),
     ).toContainText('Am–F–C–G');

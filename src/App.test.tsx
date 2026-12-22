@@ -402,6 +402,28 @@ describe('App shell and navigation', () => {
     expect(progressions).not.toHaveTextContent(/A#|E#|##/);
   });
 
+  it('opens a mode selected in the circle modes list in the modes section', () => {
+    render(<App />);
+
+    const modes = screen.getByRole('list', { name: 'Лады тональности' });
+    fireEvent.click(
+      within(modes).getByRole('button', {
+        name: 'D Дорийский (Dorian), ступень 2',
+      }),
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Дорийский (Dorian)' }),
+    ).toBeInTheDocument();
+    expect(
+      within(getTonicGroup()).getByRole('button', { name: 'D' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(getNotes()).toEqual(['D', 'E', 'F', 'G', 'A', 'B', 'C']);
+  });
+
   it('toggles between dark and light themes, persists the choice and restores it on reload', () => {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
