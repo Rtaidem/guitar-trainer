@@ -5,32 +5,38 @@ import type {
   SpelledNote,
 } from '../domain/music';
 
-export type LessonId =
-  | 'why-circle'
+export type GuideChapterId =
+  | 'circle-intro'
   | 'circle-order'
-  | 'find-iv-v-vi'
-  | 'build-progressions'
-  | 'ii-v-i'
-  | 'neighbor-keys'
-  | 'circle-to-modes'
-  | 'practice-session';
+  | 'circle-degrees'
+  | 'circle-progressions'
+  | 'modes-intro'
+  | 'modes-two-ways'
+  | 'modes-application'
+  | 'circle-practice-roadmap';
 
-export interface LessonExercise {
-  readonly id: string;
-  readonly prompt: string;
-  readonly answer: string;
-  readonly explanation: string;
-}
+export type GuideBlock =
+  | { readonly type: 'paragraph'; readonly text: string }
+  | {
+      readonly type: 'list';
+      readonly items: readonly string[];
+      readonly ordered?: boolean;
+    }
+  | { readonly type: 'callout'; readonly title: string; readonly text: string }
+  | {
+      readonly type: 'table';
+      readonly caption: string;
+      readonly columns: readonly string[];
+      readonly rows: readonly (readonly string[])[];
+    }
+  | { readonly type: 'example'; readonly title: string; readonly text: string };
 
-export interface Lesson {
-  readonly id: LessonId;
+export interface GuideChapter {
+  readonly id: GuideChapterId;
   readonly order: number;
   readonly title: string;
-  readonly goal: string;
-  readonly explanation: string;
-  readonly rule: string;
-  readonly circleExample: string;
-  readonly exercises: readonly LessonExercise[];
+  readonly summary: string;
+  readonly blocks: readonly GuideBlock[];
 }
 
 export interface ScaleApplication {

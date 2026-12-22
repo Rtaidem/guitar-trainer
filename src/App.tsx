@@ -1,6 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
-import type { LessonId } from './content';
 import {
   getCircleKeySelection,
   parseNote,
@@ -10,7 +9,7 @@ import {
 } from './domain/music';
 import { CircleScreen } from './features/circle/CircleScreen';
 import { FretboardScreen } from './features/fretboard/FretboardScreen';
-import { LessonsScreen } from './features/lessons/LessonsScreen';
+import { GuideScreen } from './features/guide/GuideScreen';
 import { MetronomeScreen } from './features/metronome/MetronomeScreen';
 import { ModesScreen } from './features/modes/ModesScreen';
 import {
@@ -20,7 +19,6 @@ import {
   type NavigationState,
 } from './lib/navigationHistory';
 import type { SectionId } from './lib/sections';
-import { createProgressStore } from './lib/storage';
 import { useNativeBackButton } from './native/useNativeBackButton';
 import { PwaNotices } from './pwa/PwaNotices';
 import { usePwaUpdates } from './pwa/usePwaUpdates';
@@ -45,7 +43,6 @@ function toCircleKey(tonic: SpelledNote, scaleId: ScaleId): CircleKeyState {
 }
 
 export function App() {
-  const progressStore = useMemo(() => createProgressStore(), []);
   const [navigation, setNavigation] = useState<NavigationState>(
     INITIAL_NAVIGATION_STATE,
   );
@@ -62,9 +59,6 @@ export function App() {
     tonic: parseNote('C'),
     quality: 'major',
   }));
-  const [completedLessonIds, setCompletedLessonIds] = useState<
-    readonly LessonId[]
-  >(() => progressStore.load().completedLessonIds);
   const pwaUpdates = usePwaUpdates();
 
   const commitNavigation = (next: NavigationState): void => {
@@ -89,14 +83,6 @@ export function App() {
   });
 
   const activeSection = navigation.activeSection;
-
-  const handleToggleLessonCompleted = (
-    lessonId: LessonId,
-    completed: boolean,
-  ): void => {
-    const next = progressStore.setLessonCompleted(lessonId, completed);
-    setCompletedLessonIds(next.completedLessonIds);
-  };
 
   /** Keeps the shared tonic/scale selection and the circle selection in sync. */
   const updateSelection = (tonic: SpelledNote, scaleId: ScaleId): void => {
@@ -154,12 +140,7 @@ export function App() {
       />
     );
   } else if (activeSection === 'lessons') {
-    content = (
-      <LessonsScreen
-        completedLessonIds={completedLessonIds}
-        onToggleLessonCompleted={handleToggleLessonCompleted}
-      />
-    );
+    content = <GuideScreen />;
   } else if (activeSection === 'modes') {
     content = (
       <ModesScreen

@@ -148,40 +148,54 @@ test.describe('Critical scenarios', () => {
     await expect(panel).not.toContainText(/A#|E#|##/);
   });
 
-  test('lessons: reveals answers, tracks progress and restores it after reload', async ({
+  test('guide: opens chapters as articles, moves through chapters and returns to the list', async ({
     page,
   }) => {
     await page.goto('./');
     await gotoSection(page, 'Как играть');
-    await expect(page.getByText('Пройдено 0 из 8')).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Как играть' }),
+    ).toBeVisible();
+    await expect(page.getByText('Теория и применение')).toBeVisible();
+    await expect(page.getByText(/Пройдено/)).toHaveCount(0);
+
+    const chapters = page.getByRole('list', { name: 'Главы' });
+    await expect(chapters.getByRole('listitem')).toHaveCount(8);
+
+    await chapters
+      .getByRole('button', { name: /Что такое кварто-квинтовый круг/ })
+      .click();
+    await expect(page.getByText('Глава 1 из 8')).toBeVisible();
+    const article = page.getByRole('article', {
+      name: 'Что такое кварто-квинтовый круг',
+    });
+    await expect(article).toBeVisible();
+    await expect(article).toContainText('Am');
+    await expect(page.getByRole('button', { name: 'Показать ответ' })).toHaveCount(0);
 
     await page
-      .getByRole('button', { name: /Зачем нужен кварто-квинтовый круг/ })
+      .getByRole('button', { name: 'Следующая глава: Почему порядок именно такой' })
       .click();
-    const exercise = page.getByRole('article', { name: 'Задание 1' });
-    await exercise.getByRole('button', { name: 'Показать ответ' }).click();
-    await expect(exercise.getByText('Am (ля минор)')).toBeVisible();
     await expect(
-      exercise.getByRole('button', { name: 'Скрыть ответ' }),
-    ).toHaveAttribute('aria-expanded', 'true');
+      page.getByRole('heading', { level: 2, name: 'Почему порядок именно такой' }),
+    ).toBeVisible();
+    await expect(page.getByText('Глава 2 из 8')).toBeVisible();
 
     await page
-      .getByRole('button', { name: 'Отметить урок пройденным' })
+      .getByRole('button', { name: 'Предыдущая глава: Что такое кварто-квинтовый круг' })
       .click();
-    await expect(page.getByRole('button', { name: 'Урок пройден' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    await expect(page.getByText('Глава 1 из 8')).toBeVisible();
 
-    await page.getByRole('button', { name: 'К списку уроков' }).click();
-    await expect(page.getByText('Пройдено 1 из 8')).toBeVisible();
+    await page.getByRole('button', { name: 'К списку глав' }).click();
+    await expect(page.getByRole('list', { name: 'Главы' })).toBeVisible();
 
-    await page.reload();
-    await gotoSection(page, 'Как играть');
-    await expect(page.getByText('Пройдено 1 из 8')).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: /Зачем нужен кварто-квинтовый круг/ }),
-    ).toContainText('Пройдено');
+    await page
+      .getByRole('button', { name: /Что такое лады/ })
+      .click();
+    const scaleTable = page.getByRole('region', {
+      name: 'Девять звукорядов приложения: формулы и характерные ступени',
+    });
+    await expect(scaleTable.locator('tbody tr')).toHaveCount(9);
   });
 
   test('modes and fretboard: explores D Dorian and selects a position', async ({
@@ -197,6 +211,16 @@ test.describe('Critical scenarios', () => {
     await expect(
       page.locator('[aria-label="Ноты звукоряда"] strong'),
     ).toHaveText(['D', 'E', 'F', 'G', 'A', 'B', 'C']);
+
+    const positions = page.getByRole('group', { name: 'Позиция аппликатуры' });
+    await expect(positions.getByRole('button')).toHaveCount(2);
+    await positions.getByRole('button', { name: '5-я струна' }).click();
+    await expect(
+      page.getByRole('region', { name: 'Аппликатура' }),
+    ).toContainText('Позиция 2: тоника на 5-й струне');
+    await expect(
+      positions.getByRole('button', { name: '5-я струна' }),
+    ).toHaveAttribute('aria-pressed', 'true');
 
     await page.getByRole('button', { name: 'Открыть на грифе' }).click();
     await expect(
@@ -227,6 +251,31 @@ test.describe('Critical scenarios', () => {
     await expect(
       page.getByRole('button', { name: 'Сбросить подсветку' }),
     ).toBeDisabled();
+  });
+
+  test('modes: switches between five pentatonic boxes', async ({ page }) => {
+    await page.goto('./');
+    await gotoSection(page, 'Лады');
+    await page
+      .getByRole('group', { name: 'Звукоряд' })
+      .getByRole('button', { name: 'Мажорная пентатоника' })
+      .click();
+
+    const boxes = page.getByRole('group', { name: 'Бокс аппликатуры' });
+    await expect(boxes.getByRole('button')).toHaveCount(5);
+    await expect(boxes.getByRole('button', { name: 'Бокс 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    const fingering = page.getByRole('region', { name: 'Аппликатура' });
+    await expect(fingering).toContainText('Бокс 1: тоника на 6-й струне');
+
+    await boxes.getByRole('button', { name: 'Бокс 5' }).click();
+    await expect(fingering).toContainText('Бокс 5: тоника на 2-й струне');
+    await expect(boxes.getByRole('button', { name: 'Бокс 5' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   test('metronome: controls work and visual beats advance in real time', async ({

@@ -754,29 +754,9 @@ textarea {
   flex: 1 1 12rem;
 }
 
-/* Lessons */
+/* Guide «Как играть» */
 
-.progress-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.progress-card__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.progress-card progress {
-  width: 100%;
-  height: 0.7rem;
-  accent-color: var(--color-accent);
-}
-
-.lesson-list {
+.guide-card-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -785,16 +765,13 @@ textarea {
   gap: var(--space-3);
 }
 
-.lesson-card {
+.guide-card {
   width: 100%;
   min-height: var(--tap-min);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'order status'
-    'title title';
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
   padding: var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -808,100 +785,209 @@ textarea {
     border-color var(--transition-fast);
 }
 
-.lesson-card:hover {
+.guide-card:hover {
   background: var(--color-surface-raised);
   border-color: var(--color-border-strong);
 }
 
-.lesson-card__order {
-  grid-area: order;
+.guide-card__order {
   color: var(--color-accent-strong);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-.lesson-card__title {
-  grid-area: title;
-  font-size: 1.05rem;
+.guide-card__title {
+  font-size: 1.1rem;
   font-weight: 700;
   line-height: 1.3;
 }
 
-.lesson-card__status {
-  grid-area: status;
-  padding: 0.15rem 0.55rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-full);
+.guide-card__summary {
   color: var(--color-text-muted);
-  font-size: 0.78rem;
-  white-space: nowrap;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  white-space: normal;
 }
 
-.lesson-card__status--done {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  font-weight: 700;
-}
-
-.lesson-title {
+.guide-title {
   font-size: clamp(1.45rem, 4.5vw, 2rem);
   line-height: 1.2;
 }
 
-.lesson-blocks {
-  display: grid;
-  gap: var(--space-3);
+.guide-summary {
+  max-width: 52rem;
 }
 
-.lesson-block h3 {
-  margin-bottom: var(--space-2);
-}
-
-.lesson-block--highlight {
-  border-color: var(--color-accent);
-  background: var(--color-surface-raised);
-}
-
-.exercises {
+.guide-article {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
+  max-width: 52rem;
+  min-width: 0;
 }
 
-.exercise-list {
-  list-style: none;
+.guide-paragraph {
+  color: var(--color-text);
+  line-height: 1.65;
+}
+
+.guide-list-block {
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.exercise-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-3);
-}
-
-.exercise-answer {
-  width: 100%;
+  padding-left: 1.35rem;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-3);
-  border-left: 3px solid var(--color-accent);
-  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  line-height: 1.6;
+}
+
+.guide-list-block li::marker {
+  color: var(--color-accent-strong);
+  font-weight: 700;
+}
+
+.guide-callout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+
+.guide-callout h3 {
+  color: var(--color-accent-strong);
+  font-size: 1rem;
+}
+
+.guide-callout p {
+  line-height: 1.6;
+}
+
+.guide-example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
   background: var(--color-bg-elevated);
 }
 
-.lesson-footer {
+.guide-example h3 {
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.guide-example p {
+  color: var(--color-text-muted);
+  line-height: 1.6;
+}
+
+.guide-screen .screen-header > .btn {
+  align-self: flex-start;
+  margin-bottom: var(--space-2);
+}
+
+.guide-table-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.guide-table-hint {
+  display: none;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 40rem) {
+  .guide-table-hint {
+    display: block;
+  }
+}
+
+.guide-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+.guide-table-wrap:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.guide-table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.guide-table caption {
+  caption-side: top;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.guide-table th,
+.guide-table td {
+  padding: 0.65rem var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.guide-table thead th {
+  background: var(--color-bg-elevated);
+  color: var(--color-accent-strong);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.guide-table tbody th {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.guide-table tbody tr:last-child th,
+.guide-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.guide-pager {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--space-3);
+  max-width: 52rem;
+}
+
+.guide-pager .btn {
+  flex: 1 1 14rem;
+  justify-content: flex-start;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
 }
 
 /* Modes */

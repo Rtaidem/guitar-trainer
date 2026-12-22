@@ -398,63 +398,52 @@ describe('App shell and navigation', () => {
     ).toBeInTheDocument();
   });
 
-  it('saves lesson progress and restores it after a reload', () => {
+  it('opens guide chapters as articles and moves between them without trainer progress', () => {
     const { unmount } = render(<App />);
 
     fireEvent.click(getNavButton('Как играть'));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Как играть' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Теория и применение')).toBeInTheDocument();
+    const chapterList = screen.getByRole('list', { name: 'Главы' });
+    expect(within(chapterList).getAllByRole('listitem')).toHaveLength(8);
+    expect(screen.queryByText(/Пройдено/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
     fireEvent.click(
-      screen.getByRole('button', {
-        name: /Зачем нужен кварто-квинтовый круг/,
+      within(chapterList).getByRole('button', {
+        name: /Что такое кварто-квинтовый круг/,
       }),
     );
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Что такое кварто-квинтовый круг',
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('article')).toHaveTextContent('Am');
+    expect(
+      screen.queryByRole('button', { name: 'Показать ответ' }),
+    ).not.toBeInTheDocument();
 
-    const firstExercise = screen.getByRole('article', { name: 'Задание 1' });
     fireEvent.click(
-      within(firstExercise).getByRole('button', { name: 'Показать ответ' }),
+      screen.getByRole('button', {
+        name: 'Следующая глава: Почему порядок именно такой',
+      }),
     );
     expect(
-      within(firstExercise).getByText('Am (ля минор)'),
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Почему порядок именно такой',
+      }),
     ).toBeInTheDocument();
 
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Отметить урок пройденным' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'К списку глав' }));
+    expect(screen.getByRole('list', { name: 'Главы' })).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: 'Урок пройден' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-
+      window.localStorage.getItem('guitar-circle:progress:v1'),
+    ).toBeNull();
     unmount();
-
-    render(<App />);
-    fireEvent.click(getNavButton('Как играть'));
-    expect(screen.getByText('Пройдено 1 из 8')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', {
-        name: /Зачем нужен кварто-квинтовый круг/,
-      }),
-    ).toHaveTextContent('Пройдено');
-  });
-
-  it('keeps lesson progress in memory when localStorage is blocked', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-
-    render(<App />);
-    fireEvent.click(getNavButton('Как играть'));
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: /Зачем нужен кварто-квинтовый круг/,
-      }),
-    );
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Отметить урок пройденным' }),
-    );
-    expect(
-      screen.getByRole('button', { name: 'Урок пройден' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-
-    fireEvent.click(screen.getByRole('button', { name: 'К списку уроков' }));
-    expect(screen.getByText('Пройдено 1 из 8')).toBeInTheDocument();
   });
 });

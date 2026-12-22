@@ -83,19 +83,44 @@ test.describe('Responsive layout', () => {
     }
   });
 
-  test('lesson details and metronome states fit the viewport', async ({
+  test('guide chapter with table and metronome states fit the viewport', async ({
     page,
   }) => {
     await page.goto('./');
 
     await gotoSection(page, 'Как играть');
     await page
-      .getByRole('button', { name: /Зачем нужен кварто-квинтовый круг/ })
+      .getByRole('button', { name: /Что такое лады/ })
       .click();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Что такое лады' }),
+    ).toBeVisible();
+    const tableRegion = page.getByRole('region', {
+      name: 'Девять звукорядов приложения: формулы и характерные ступени',
+    });
+    await expect(tableRegion).toBeVisible();
+    await expectNoHorizontalOverflow(page);
+
+    const scrollable = await tableRegion.evaluate(
+      (element) => element.scrollWidth > element.clientWidth,
+    );
+    if (page.viewportSize()?.width === 360) {
+      expect(scrollable).toBe(true);
+    }
+
+    await gotoSection(page, 'Лады');
+    await expect(
+      page.getByRole('group', { name: 'Позиция аппликатуры' }).getByRole('button'),
+    ).toHaveCount(2);
+    await expectNoHorizontalOverflow(page);
+
     await page
-      .getByRole('article', { name: 'Задание 1' })
-      .getByRole('button', { name: 'Показать ответ' })
+      .getByRole('group', { name: 'Звукоряд' })
+      .getByRole('button', { name: 'Мажорная пентатоника' })
       .click();
+    await expect(
+      page.getByRole('group', { name: 'Бокс аппликатуры' }).getByRole('button'),
+    ).toHaveCount(5);
     await expectNoHorizontalOverflow(page);
 
     await gotoSection(page, 'Метроном');

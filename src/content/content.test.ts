@@ -5,7 +5,7 @@ import process from 'node:process';
 import { describe, expect, it } from 'vitest';
 import {
   FINGERING_PATTERNS,
-  LESSONS,
+  GUIDE_CHAPTERS,
   MINOR_PROGRESSION_CATALOG,
   PROGRESSION_CATALOG,
   SCALE_CARDS,
@@ -57,12 +57,12 @@ function expectNonEmptyString(value: string, label: string): void {
   expect(value.trim().length, label).toBeGreaterThan(0);
 }
 
-function requireLesson(id: string) {
-  const lesson = LESSONS.find((item) => item.id === id);
-  if (!lesson) {
-    throw new Error(`Missing lesson: ${id}`);
+function requireChapter(id: string) {
+  const chapter = GUIDE_CHAPTERS.find((item) => item.id === id);
+  if (!chapter) {
+    throw new Error(`Missing guide chapter: ${id}`);
   }
-  return lesson;
+  return chapter;
 }
 
 function requireCard(id: ScaleId) {
@@ -115,7 +115,7 @@ describe('content schema data integrity', () => {
 
   it('contains no forbidden words or placeholder text in exported data', () => {
     const strings = collectStrings([
-      LESSONS,
+      GUIDE_CHAPTERS,
       SCALE_CARDS,
       PROGRESSION_CATALOG,
       FINGERING_PATTERNS,
@@ -130,146 +130,169 @@ describe('content schema data integrity', () => {
   });
 });
 
-describe('lessons content (FR-2)', () => {
-  it('contains 7-8 lessons with unique ids, sequential order and all required fields', () => {
-    expect(LESSONS.length).toBeGreaterThanOrEqual(7);
-    expect(LESSONS.length).toBeLessThanOrEqual(8);
-
-    const ids = LESSONS.map((lesson) => lesson.id);
+describe('guide chapters content (FR-2)', () => {
+  it('contains eight article chapters with unique ids, sequential order and complete blocks', () => {
+    expect(GUIDE_CHAPTERS).toHaveLength(8);
+    const ids = GUIDE_CHAPTERS.map((chapter) => chapter.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(LESSONS.map((lesson) => lesson.order)).toEqual(
-      LESSONS.map((_, index) => index + 1),
-    );
-
-    for (const lesson of LESSONS) {
-      expectNonEmptyString(lesson.id, `${lesson.id}.id`);
-      expectNonEmptyString(lesson.title, `${lesson.id}.title`);
-      expectNonEmptyString(lesson.goal, `${lesson.id}.goal`);
-      expectNonEmptyString(lesson.explanation, `${lesson.id}.explanation`);
-      expectNonEmptyString(lesson.rule, `${lesson.id}.rule`);
-      expectNonEmptyString(lesson.circleExample, `${lesson.id}.circleExample`);
-    }
-  });
-
-  it('has 1-2 exercises per lesson with unique ids and non-empty answers and explanations', () => {
-    const exerciseIds: string[] = [];
-
-    for (const lesson of LESSONS) {
-      expect(lesson.exercises.length, `${lesson.id} exercises`).toBeGreaterThanOrEqual(1);
-      expect(lesson.exercises.length, `${lesson.id} exercises`).toBeLessThanOrEqual(2);
-
-      for (const exercise of lesson.exercises) {
-        exerciseIds.push(exercise.id);
-        expectNonEmptyString(exercise.id, `${exercise.id}.id`);
-        expectNonEmptyString(exercise.prompt, `${exercise.id}.prompt`);
-        expectNonEmptyString(exercise.answer, `${exercise.id}.answer`);
-        expectNonEmptyString(exercise.explanation, `${exercise.id}.explanation`);
-      }
-    }
-
-    expect(new Set(exerciseIds).size).toBe(exerciseIds.length);
-  });
-
-  it('covers all FR-2 topics and matches core theory in concrete exercises', () => {
-    expect(LESSONS.map((lesson) => lesson.id)).toEqual([
-      'why-circle',
-      'circle-order',
-      'find-iv-v-vi',
-      'build-progressions',
-      'ii-v-i',
-      'neighbor-keys',
-      'circle-to-modes',
-      'practice-session',
+    expect(GUIDE_CHAPTERS.map((chapter) => chapter.order)).toEqual([
+      1, 2, 3, 4, 5, 6, 7, 8,
     ]);
 
-    const why = requireLesson('why-circle');
-    expect(why.exercises[0].answer).toContain(
-      getKeyInfo(parseNote('C')).relativeMinorName,
-    );
+    for (const chapter of GUIDE_CHAPTERS) {
+      expectNonEmptyString(chapter.id, `${chapter.id}.id`);
+      expectNonEmptyString(chapter.title, `${chapter.id}.title`);
+      expectNonEmptyString(chapter.summary, `${chapter.id}.summary`);
+      expect(
+        chapter.blocks.length,
+        `${chapter.id}.blocks`,
+      ).toBeGreaterThanOrEqual(3);
 
-    const order = requireLesson('circle-order');
-    const dClockwise = getCircleStep(parseNote('D'), 'clockwise');
-    expect(order.exercises[0].answer).toContain(formatNote(dClockwise.next));
-    expect(dClockwise.signatureDelta).toBe(1);
+      const types = chapter.blocks.map((block) => block.type);
+      expect(types, `${chapter.id} prose`).toContain('paragraph');
+
+      for (const block of chapter.blocks) {
+        if (block.type === 'paragraph') {
+          expectNonEmptyString(block.text, `${chapter.id}.paragraph`);
+        } else if (block.type === 'list') {
+          expect(block.items.length, `${chapter.id}.list`).toBeGreaterThanOrEqual(2);
+          for (const item of block.items) {
+            expectNonEmptyString(item, `${chapter.id}.listItem`);
+          }
+        } else if (block.type === 'callout') {
+          expectNonEmptyString(block.title, `${chapter.id}.callout.title`);
+          expectNonEmptyString(block.text, `${chapter.id}.callout.text`);
+        } else if (block.type === 'example') {
+          expectNonEmptyString(block.title, `${chapter.id}.example.title`);
+          expectNonEmptyString(block.text, `${chapter.id}.example.text`);
+        } else if (block.type === 'table') {
+          expectNonEmptyString(block.caption, `${chapter.id}.table.caption`);
+          expect(block.columns.length, `${chapter.id}.table.columns`).toBeGreaterThanOrEqual(2);
+          expect(block.rows.length, `${chapter.id}.table.rows`).toBeGreaterThan(0);
+          for (const column of block.columns) {
+            expectNonEmptyString(column, `${chapter.id}.table.column`);
+          }
+          for (const row of block.rows) {
+            expect(row.length, `${chapter.id}.table.row`).toBe(block.columns.length);
+            for (const cell of row) {
+              expectNonEmptyString(cell, `${chapter.id}.table.cell`);
+            }
+          }
+        } else {
+          throw new Error(`Unknown block type in ${chapter.id}`);
+        }
+      }
+    }
+  });
+
+  it('covers all FR-2 topics as articles without trainer mechanics', () => {
+    expect(GUIDE_CHAPTERS.map((chapter) => chapter.id)).toEqual([
+      'circle-intro',
+      'circle-order',
+      'circle-degrees',
+      'circle-progressions',
+      'modes-intro',
+      'modes-two-ways',
+      'modes-application',
+      'circle-practice-roadmap',
+    ]);
+
+    const allText = collectStrings(GUIDE_CHAPTERS).join('\n');
+    for (const phrase of [
+      'Задание',
+      'Показать ответ',
+      'Скрыть ответ',
+      'Отметить урок',
+      'Пройдено',
+      'Урок пройден',
+    ]) {
+      expect(allText, `trainer phrase: ${phrase}`).not.toContain(phrase);
+    }
+    expect(allText).toContain('кварто-квинтовый');
+    expect(allText).toContain('пентатоник');
+    expect(allText).toContain('5-й струне');
+  });
+
+  it('matches core theory in the scale table and key examples', () => {
+    const cMajorInfo = getKeyInfo(parseNote('C'));
+    expect(
+      collectStrings(requireChapter('circle-intro')).join('\n'),
+    ).toContain(cMajorInfo.relativeMinorName);
+
+    const circleOrder = collectStrings(requireChapter('circle-order')).join('\n');
     const gbClockwise = getCircleStep(parseNote('Gb'), 'clockwise');
-    expect(order.exercises[1].answer).toContain(formatNote(gbClockwise.next));
+    expect(circleOrder).toContain(formatNote(gbClockwise.next));
+    expect(circleOrder).toMatch(/энгармоническ/i);
     expect(getKeyInfo(parseNote('Gb')).keySignature.count).toBe(6);
     expect(gbClockwise.nextSignature.count).toBe(5);
 
-    const neighbors = requireLesson('find-iv-v-vi');
-    const aInfo = getKeyInfo(parseNote('A'));
-    expect(neighbors.exercises[0].answer).toContain(formatNote(aInfo.subdominant));
-    expect(neighbors.exercises[0].answer).toContain(formatNote(aInfo.dominant));
-    expect(neighbors.exercises[0].answer).toContain(aInfo.relativeMinorName);
-    const ebInfo = getKeyInfo(parseNote('Eb'));
-    expect(neighbors.exercises[1].answer).toContain(formatNote(ebInfo.subdominant));
-    expect(neighbors.exercises[1].answer).toContain(formatNote(ebInfo.dominant));
-    expect(neighbors.exercises[1].answer).toContain(ebInfo.relativeMinorName);
+    const circleDegrees = collectStrings(requireChapter('circle-degrees')).join('\n');
+    expect(circleDegrees).toContain('C major');
+    expect(circleDegrees).toContain('Am = vi');
+    expect(circleDegrees).toContain('A minor');
 
-    const progressions = requireLesson('build-progressions');
-    expect(progressions.exercises[0].answer).toBe(
-      getProgression(parseNote('D'), 'I-V-vi-IV')
+    const progressions = collectStrings(
+      requireChapter('circle-progressions'),
+    ).join('\n');
+    expect(progressions).toContain(
+      getProgression(parseNote('C'), 'I-V-vi-IV')
         .chords.map((chord) => chord.name)
         .join('–'),
     );
-    expect(progressions.exercises[1].answer).toBe(
-      getProgression(parseNote('F'), 'I-IV-V')
-        .chords.map((chord) => chord.name)
-        .join('–'),
-    );
-
-    const twoFiveOne = requireLesson('ii-v-i');
-    expect(twoFiveOne.exercises[0].answer).toBe(
-      getProgression(parseNote('Bb'), 'ii-V-I')
+    expect(progressions).toContain(
+      getProgression(parseNote('C'), 'I-IV-V')
         .chords.map((chord) => chord.name)
         .join('–'),
     );
 
-    const neighborKeys = requireLesson('neighbor-keys');
-    const aClockwise = getCircleStep(parseNote('A'), 'clockwise');
-    expect(neighborKeys.exercises[0].answer).toContain(formatNote(aClockwise.next));
-    expect(aClockwise.signatureDelta).toBe(1);
-    const fSharpClockwise = getCircleStep(parseNote('F#'), 'clockwise');
-    expect(fSharpClockwise.enharmonicReplacement).toBe(true);
-    expect(neighborKeys.exercises[1].answer).toContain(
-      formatNote(fSharpClockwise.next),
+    const modesIntro = requireChapter('modes-intro');
+    const scaleTable = modesIntro.blocks.find(
+      (block) => block.type === 'table',
     );
-    expect(neighborKeys.exercises[1].answer).toContain(
-      formatNote(fSharpClockwise.circleSpelling),
-    );
-    expect(neighborKeys.exercises[1].answer).toMatch(/энгармоническ/i);
+    if (!scaleTable || scaleTable.type !== 'table') {
+      throw new Error('Missing scale table in modes-intro');
+    }
+    expect(scaleTable.caption).toContain('Девять звукорядов');
+    expect(scaleTable.rows).toHaveLength(SCALE_IDS.length);
+    for (const [index, scaleId] of SCALE_IDS.entries()) {
+      const definition = getScaleDefinition(scaleId);
+      const card = requireCard(scaleId);
+      expect(scaleTable.rows[index]).toEqual([
+        `${card.russianName} (${card.englishName})`,
+        definition.degrees.join(' '),
+        definition.semitones.join('–'),
+        card.characteristicDegree,
+      ]);
+    }
 
-    const modes = requireLesson('circle-to-modes');
-    const aAeolian = getModeFromParentMajor(parseNote('C'), 'aeolian');
-    expect(modes.exercises[0].answer).toContain(formatNote(aAeolian.tonic));
-    expect(modes.exercises[0].answer).toContain('Aeolian');
-    expect(modes.exercises[0].answer).toContain(
-      getKeyInfo(parseNote('C')).relativeMinorName,
-    );
-    expect(modes.exercises[1].answer).toContain(
+    const twoWays = collectStrings(requireChapter('modes-two-ways')).join('\n');
+    expect(twoWays).toContain(
       buildScale(parseNote('C'), 'dorian').map(formatNote).join('–'),
     );
-    expect(modes.exercises[1].answer).toContain(
+    expect(twoWays).toContain(
       getModeFromParentMajor(parseNote('C'), 'dorian')
         .notes.map(formatNote)
         .join('–'),
     );
+    expect(twoWays).toContain('C Dorian');
+    expect(twoWays).toContain('D Dorian');
+    expect(twoWays).toContain('параллельный минор C major');
+    expect(twoWays).toContain('A Aeolian');
 
-    const practice = requireLesson('practice-session');
-    expect(practice.exercises[0].answer).toContain(
-      getProgression(parseNote('G'), 'I-vi-ii-V')
-        .chords.map((chord) => chord.name)
-        .join('–'),
-    );
-    expect(practice.exercises[1].answer).toContain(
-      getProgression(parseNote('D'), 'ii-V-I')
-        .chords.map((chord) => chord.name)
-        .join('–'),
-    );
-    expect(practice.exercises[1].answer).toContain(
-      formatNote(getModeFromParentMajor(parseNote('D'), 'dorian').tonic),
-    );
-    expect(practice.exercises[1].answer).toContain('E Dorian');
+    const application = collectStrings(
+      requireChapter('modes-application'),
+    ).join('\n');
+    for (const name of ['Ionian', 'Dorian', 'Phrygian', 'Lydian', 'Mixolydian', 'Aeolian', 'Locrian']) {
+      expect(application).toContain(name);
+    }
+
+    const roadmap = collectStrings(
+      requireChapter('circle-practice-roadmap'),
+    ).join('\n');
+    expect(roadmap).toContain('C');
+    expect(roadmap).toContain('G');
+    expect(roadmap).toMatch(/6-й струне/);
+    expect(roadmap).toMatch(/5-й струне/);
   });
 });
 
@@ -473,7 +496,7 @@ describe('progression catalog (FR-1 / FR-3 / P2-05)', () => {
 
   it('uses parallel-key terminology instead of relative-key wording', () => {
     const strings = collectStrings({
-      LESSONS,
+      GUIDE_CHAPTERS,
       SCALE_CARDS,
       PROGRESSION_CATALOG,
       MINOR_PROGRESSION_CATALOG,

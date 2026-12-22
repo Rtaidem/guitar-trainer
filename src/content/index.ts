@@ -3,9 +3,9 @@ export type {
   FingeringCell,
   FingeringPattern,
   GuitarStringNumber,
-  Lesson,
-  LessonExercise,
-  LessonId,
+  GuideBlock,
+  GuideChapter,
+  GuideChapterId,
   MinorProgressionCatalogEntry,
   ProgressionCatalogEntry,
   ResolvedFingering,
@@ -14,7 +14,7 @@ export type {
   ScaleCard,
 } from './types';
 
-export { LESSONS } from './lessons';
+export { GUIDE_CHAPTERS } from './guide';
 export { SCALE_CARDS } from './scales';
 export { MINOR_PROGRESSION_CATALOG, PROGRESSION_CATALOG } from './progressions';
 export {

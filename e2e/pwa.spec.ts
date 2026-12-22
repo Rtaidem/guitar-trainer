@@ -196,7 +196,8 @@ test.describe('PWA and offline', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: 'Как играть' }),
     ).toBeVisible();
-    await expect(page.getByText('Пройдено 0 из 8')).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Главы' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'Главы' }).getByRole('listitem')).toHaveCount(8);
 
     await gotoSection(page, 'Лады');
     await expect(
