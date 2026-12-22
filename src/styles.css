@@ -2010,10 +2010,67 @@ button.fretboard__cell--tonic:hover {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 44%;
-  width: 12%;
+  left: 42%;
+  width: 16%;
   border-radius: var(--radius-full);
   background: var(--color-accent-soft);
+}
+
+.tuner-level {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tuner-level__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tuner-level__bar {
+  height: 0.55rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+
+.tuner-level__bar--weak {
+  border-color: var(--color-accent);
+}
+
+.tuner-level__bar--overloaded {
+  border-color: var(--color-error-border);
+}
+
+.tuner-level__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-success);
+  transition: width var(--transition-fast);
+}
+
+.tuner-level__bar--weak .tuner-level__fill {
+  background: var(--color-accent);
+}
+
+.tuner-level__bar--overloaded .tuner-level__fill {
+  background: var(--color-error-border);
+}
+
+.tuner-signal-hint {
+  color: var(--color-accent-strong);
+  font-size: 0.86rem;
+}
+
+.tuner-signal-hint--overload {
+  color: var(--color-error-text);
 }
 
 .tuner-meter__needle {

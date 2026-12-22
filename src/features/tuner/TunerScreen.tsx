@@ -18,6 +18,7 @@ import {
   TunerEngine,
   createBrowserAudioContext,
   requestBrowserMicrophone,
+  type AudioLevel,
   type PitchSample,
   type TunerErrorCode,
 } from './tunerEngine';
@@ -55,9 +56,23 @@ const ERROR_MESSAGES: Readonly<Record<TunerErrorCode, string>> = {
     'Не удалось включить микрофон. Проверьте разрешение и попробуйте снова.',
 };
 
-const IN_TUNE_CENTS = 5;
-const REARM_CENTS = 12;
+const IN_TUNE_CENTS = 8;
+const REARM_CENTS = 15;
 const REQUIRED_IN_TUNE_TICKS = 5;
+const FREQUENCY_JUMP_RATIO = 0.02;
+const SILENCE_FRAMES_BEFORE_CLEAR = 2;
+const WEAK_RMS_THRESHOLD = 0.001;
+const OVERLOAD_PEAK_THRESHOLD = 0.98;
+
+interface AutoStringLock {
+  readonly stringNumber: number;
+  readonly candidate: number | null;
+  readonly candidateFrames: number;
+}
+
+interface TunerPitchSample extends PitchSample {
+  readonly autoStringNumber: number | null;
+}
 
 export interface TunerScreenProps {
   readonly createAudioContext?: () => AudioContext;
@@ -126,21 +141,130 @@ export function TunerScreen({
   >(null);
   const [listening, setListening] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [pitch, setPitch] = useState<PitchSample | null>(null);
+  const [pitch, setPitch] = useState<TunerPitchSample | null>(null);
+  const [level, setLevel] = useState<AudioLevel | null>(null);
   const [error, setError] = useState<string | null>(null);
   const engineRef = useRef<TunerEngine | null>(null);
   const inTuneTrackerRef = useRef({ key: '', ticks: 0, chimed: false });
+  const frequencyHistoryRef = useRef<number[]>([]);
+  const silenceFramesRef = useRef(0);
+  const autoStringLockRef = useRef<AutoStringLock | null>(null);
+
+  const selectedTuning = findTuning(mode, bassStringCount, tuningId);
+  const tuningOptions =
+    mode === 'chromatic' ? [] : getTunings(mode, bassStringCount);
+  const tunerContextRef = useRef({
+    mode,
+    selectedTuning,
+    selectedStringNumber,
+    a4: settings.a4,
+  });
+
+  useEffect(() => {
+    tunerContextRef.current = {
+      mode,
+      selectedTuning,
+      selectedStringNumber,
+      a4: settings.a4,
+    };
+  }, [mode, selectedTuning, selectedStringNumber, settings.a4]);
 
   useEffect(() => {
     const engine = new TunerEngine({
       createAudioContext,
       requestMicrophone,
-      onPitch: (sample) => setPitch(sample),
+      onPitch: (sample) => {
+        if (!sample) {
+          silenceFramesRef.current += 1;
+          if (silenceFramesRef.current >= SILENCE_FRAMES_BEFORE_CLEAR) {
+            frequencyHistoryRef.current = [];
+            setPitch(null);
+          }
+          return;
+        }
+        silenceFramesRef.current = 0;
+        const history = frequencyHistoryRef.current;
+        const last = history[history.length - 1];
+        if (
+          last !== undefined &&
+          Math.abs(sample.frequency - last) / last > FREQUENCY_JUMP_RATIO
+        ) {
+          history.length = 0;
+        }
+        history.push(sample.frequency);
+        if (history.length > 3) {
+          history.shift();
+        }
+        const sorted = [...history].sort((left, right) => left - right);
+        const middle = sorted.length / 2;
+        const smoothed =
+          sorted.length % 2 === 0
+            ? (sorted[middle - 1] + sorted[middle]) / 2
+            : sorted[Math.floor(middle)];
+
+        const context = tunerContextRef.current;
+        let autoStringNumber: number | null = null;
+        if (
+          context.mode !== 'chromatic' &&
+          context.selectedTuning &&
+          context.selectedStringNumber === null
+        ) {
+          const nearest = findNearestString(
+            smoothed,
+            context.selectedTuning.strings,
+            context.a4,
+          );
+          if (nearest) {
+            const lock = autoStringLockRef.current;
+            if (!lock || lock.stringNumber === nearest.string.number) {
+              autoStringLockRef.current = {
+                stringNumber: nearest.string.number,
+                candidate: null,
+                candidateFrames: 0,
+              };
+              autoStringNumber = nearest.string.number;
+            } else {
+              const candidateFrames =
+                lock.candidate === nearest.string.number
+                  ? lock.candidateFrames + 1
+                  : 1;
+              if (candidateFrames >= 2) {
+                autoStringLockRef.current = {
+                  stringNumber: nearest.string.number,
+                  candidate: null,
+                  candidateFrames: 0,
+                };
+                autoStringNumber = nearest.string.number;
+              } else {
+                autoStringLockRef.current = {
+                  ...lock,
+                  candidate: nearest.string.number,
+                  candidateFrames,
+                };
+                autoStringNumber = lock.stringNumber;
+              }
+            }
+          }
+        } else {
+          autoStringLockRef.current = null;
+        }
+
+        setPitch({
+          frequency: smoothed,
+          clarity: sample.clarity,
+          autoStringNumber,
+        });
+      },
+      onLevel: (nextLevel) => setLevel(nextLevel),
       onError: (code) => {
         setError(ERROR_MESSAGES[code]);
         setStarting(false);
         setListening(false);
         setPitch(null);
+        setLevel(null);
+        frequencyHistoryRef.current = [];
+        silenceFramesRef.current = 0;
+        autoStringLockRef.current = null;
       },
     });
     engineRef.current = engine;
@@ -151,10 +275,6 @@ export function TunerScreen({
       }
     };
   }, [createAudioContext, requestMicrophone]);
-
-  const selectedTuning = findTuning(mode, bassStringCount, tuningId);
-  const tuningOptions =
-    mode === 'chromatic' ? [] : getTunings(mode, bassStringCount);
 
   const reading = useMemo<TunerReading | null>(() => {
     if (!pitch) {
@@ -173,36 +293,50 @@ export function TunerScreen({
     if (!selectedTuning) {
       return null;
     }
-    if (selectedStringNumber === null) {
-      const found = findNearestString(
-        pitch.frequency,
-        selectedTuning.strings,
-        settings.a4,
+    if (selectedStringNumber !== null) {
+      const target = selectedTuning.strings.find(
+        (string) => string.number === selectedStringNumber,
       );
-      if (!found) {
+      if (!target) {
         return null;
       }
+      const exact = getStringReading(pitch.frequency, target, settings.a4);
       return {
         mode,
-        noteName: found.stringLabel,
+        noteName: exact.stringLabel,
         frequency: pitch.frequency,
-        cents: found.cents,
-        stringNumber: found.string.number,
+        cents: exact.cents,
+        stringNumber: target.number,
       };
     }
-    const target = selectedTuning.strings.find(
-      (string) => string.number === selectedStringNumber,
+
+    const nearest = findNearestString(
+      pitch.frequency,
+      selectedTuning.strings,
+      settings.a4,
     );
-    if (!target) {
+    if (!nearest) {
       return null;
     }
-    const exact = getStringReading(pitch.frequency, target, settings.a4);
+    let chosen = nearest;
+    if (pitch.autoStringNumber !== null) {
+      const lockedString = selectedTuning.strings.find(
+        (string) => string.number === pitch.autoStringNumber,
+      );
+      if (lockedString) {
+        chosen = getStringReading(
+          pitch.frequency,
+          lockedString,
+          settings.a4,
+        );
+      }
+    }
     return {
       mode,
-      noteName: exact.stringLabel,
+      noteName: chosen.stringLabel,
       frequency: pitch.frequency,
-      cents: exact.cents,
-      stringNumber: target.number,
+      cents: chosen.cents,
+      stringNumber: chosen.string.number,
     };
   }, [pitch, mode, settings.a4, selectedTuning, selectedStringNumber]);
 
@@ -236,9 +370,17 @@ export function TunerScreen({
     }
   }, [listening, reading, readingKey, settings.successSound]);
 
+  const resetPitchTracking = (): void => {
+    setPitch(null);
+    frequencyHistoryRef.current = [];
+    silenceFramesRef.current = 0;
+    autoStringLockRef.current = null;
+  };
+
   const handleModeChange = (nextMode: TunerMode): void => {
     setMode(nextMode);
     setSelectedStringNumber(null);
+    resetPitchTracking();
     if (nextMode !== 'chromatic') {
       setTuningId(getDefaultTuning(nextMode, bassStringCount).id);
     }
@@ -248,12 +390,14 @@ export function TunerScreen({
     const count: BassStringCount = value === '5' ? 5 : 4;
     setBassStringCount(count);
     setSelectedStringNumber(null);
+    resetPitchTracking();
     setTuningId(getDefaultTuning('bass', count).id);
   };
 
   const handleTuningChange = (nextTuningId: string): void => {
     setTuningId(nextTuningId);
     setSelectedStringNumber(null);
+    resetPitchTracking();
   };
 
   const handleToggleMicrophone = (): void => {
@@ -264,13 +408,15 @@ export function TunerScreen({
     if (listening) {
       engine.stop();
       setListening(false);
-      setPitch(null);
+      setLevel(null);
       setError(null);
+      resetPitchTracking();
       return;
     }
     setError(null);
     setStarting(true);
-    setPitch(null);
+    setLevel(null);
+    resetPitchTracking();
     void engine.start().then((started) => {
       setStarting(false);
       setListening(started);
@@ -329,6 +475,24 @@ export function TunerScreen({
     : mode === 'chromatic'
       ? 'Хроматический режим'
       : 'Струна не определена';
+  const levelPercent =
+    listening && level
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            Math.round(
+              ((20 * Math.log10(Math.max(level.rms, 1e-6)) + 60) / 54) * 100,
+            ),
+          ),
+        )
+      : 0;
+  const weakSignal =
+    listening && level !== null && level.rms < WEAK_RMS_THRESHOLD;
+  const overloadedSignal =
+    listening &&
+    level !== null &&
+    level.peak >= OVERLOAD_PEAK_THRESHOLD;
 
   return (
     <div className="screen tuner-screen">
@@ -487,6 +651,41 @@ export function TunerScreen({
             <span>0</span>
             <span>+50</span>
           </div>
+        </div>
+
+        <div className="tuner-level">
+          <div className="tuner-level__header">
+            <span>Уровень сигнала</span>
+            <span>{listening && level ? `${levelPercent}%` : '—'}</span>
+          </div>
+          <div
+            className={
+              overloadedSignal
+                ? 'tuner-level__bar tuner-level__bar--overloaded'
+                : weakSignal
+                  ? 'tuner-level__bar tuner-level__bar--weak'
+                  : 'tuner-level__bar'
+            }
+            role="progressbar"
+            aria-label="Уровень сигнала микрофона"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={levelPercent}
+          >
+            <span
+              className="tuner-level__fill"
+              style={{ width: `${levelPercent}%` }}
+            />
+          </div>
+          {overloadedSignal ? (
+            <p className="tuner-signal-hint tuner-signal-hint--overload">
+              Сигнал перегружен — отодвиньте микрофон или играйте тише
+            </p>
+          ) : weakSignal ? (
+            <p className="tuner-signal-hint">
+              Сигнал слабый — поднесите микрофон ближе
+            </p>
+          ) : null}
         </div>
 
         {error ? (

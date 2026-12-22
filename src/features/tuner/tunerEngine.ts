@@ -24,14 +24,23 @@ export interface PitchSample {
   readonly clarity: number;
 }
 
+export interface AudioLevel {
+  readonly rms: number;
+  readonly peak: number;
+}
+
 export interface TunerEngineOptions {
   readonly createAudioContext?: () => AudioContext;
   readonly requestMicrophone?: () => Promise<MediaStream>;
   readonly onPitch: (sample: PitchSample | null) => void;
+  readonly onLevel?: (level: AudioLevel) => void;
   readonly onError: (code: TunerErrorCode) => void;
   readonly detect?: typeof detectPitch;
   readonly intervalMs?: number;
 }
+
+const TUNER_SILENCE_THRESHOLD = 0.0005;
+const MIN_CLARITY = 0.5;
 
 export function createBrowserAudioContext(): AudioContext {
   if (typeof window === 'undefined') {
@@ -57,13 +66,26 @@ export async function requestBrowserMicrophone(): Promise<MediaStream> {
       name: 'NotSupportedError',
     });
   }
-  return navigator.mediaDevices.getUserMedia({
+  const constraints: MediaStreamConstraints = {
     audio: {
       echoCancellation: false,
       noiseSuppression: false,
       autoGainControl: false,
+      channelCount: 1,
     },
-  });
+  };
+  try {
+    return await navigator.mediaDevices.getUserMedia(constraints);
+  } catch (error) {
+    const name =
+      error !== null && typeof error === 'object' && 'name' in error
+        ? String((error as { readonly name?: unknown }).name)
+        : '';
+    if (name !== 'OverconstrainedError' && name !== 'TypeError') {
+      throw error;
+    }
+    return navigator.mediaDevices.getUserMedia({ audio: true });
+  }
 }
 
 export function mapMicrophoneError(error: unknown): TunerErrorCode {
@@ -259,6 +281,22 @@ export class TunerEngine {
     }
 
     this.analyser.getFloatTimeDomainData(this.samples);
+
+    let sumSquares = 0;
+    let peak = 0;
+    for (let index = 0; index < this.samples.length; index += 1) {
+      const value = this.samples[index];
+      sumSquares += value * value;
+      const absolute = Math.abs(value);
+      if (absolute > peak) {
+        peak = absolute;
+      }
+    }
+    this.options.onLevel?.({
+      rms: Math.sqrt(sumSquares / this.samples.length),
+      peak,
+    });
+
     const reduced = this.downsampled;
     for (let index = 0; index < reduced.length; index += 1) {
       reduced[index] =
@@ -268,10 +306,16 @@ export class TunerEngine {
     const result: PitchResult | null = this.options.detect(
       reduced,
       this.context.sampleRate / 2,
-      { minHz: DETECT_MIN_HZ, maxHz: DETECT_MAX_HZ },
+      {
+        minHz: DETECT_MIN_HZ,
+        maxHz: DETECT_MAX_HZ,
+        silenceThreshold: TUNER_SILENCE_THRESHOLD,
+      },
     );
     this.options.onPitch(
-      result ? { frequency: result.frequency, clarity: result.clarity } : null,
+      result && result.clarity >= MIN_CLARITY
+        ? { frequency: result.frequency, clarity: result.clarity }
+        : null,
     );
   }
 }

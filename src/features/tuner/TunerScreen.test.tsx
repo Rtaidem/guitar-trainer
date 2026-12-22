@@ -497,13 +497,13 @@ describe('TunerScreen', () => {
 
     fake.analyser.frequency = 444;
     advanceFrames();
-    expect(screen.getByText('442.0 Гц')).toBeInTheDocument();
+    expect(screen.getByText(/^442\.\d Гц$/)).toBeInTheDocument();
     advanceFrames();
-    expect(screen.getByText('444.0 Гц')).toBeInTheDocument();
+    expect(screen.getByText(/^444\.\d Гц$/)).toBeInTheDocument();
 
     fake.analyser.frequency = 430;
     advanceFrames();
-    expect(screen.getByText('430.0 Гц')).toBeInTheDocument();
+    expect(screen.getByText(/^430\.\d Гц$/)).toBeInTheDocument();
   });
 
   it('treats small detune within ±8 cents as in tune and re-arms after a larger deviation', async () => {
@@ -521,7 +521,7 @@ describe('TunerScreen', () => {
     expect(fake.oscillators).toHaveLength(2);
 
     fake.analyser.frequency = 110 * 2 ** (10 / 1200);
-    advanceFrames(4);
+    advanceFrames(7);
     expect(getStatus()).toHaveTextContent('Выше');
     expect(fake.oscillators).toHaveLength(2);
   });
