@@ -8,9 +8,9 @@ describe('capacitor.config.ts', () => {
     expect(appConfig.webDir).toBe('dist');
   });
 
-  it('uses the dark application background and system bar style', () => {
-    expect(appConfig.backgroundColor).toBe('#12100e');
-    expect(appConfig.android?.backgroundColor).toBe('#12100e');
+  it('uses the graphite application background and system bar style', () => {
+    expect(appConfig.backgroundColor).toBe('#0d0f12');
+    expect(appConfig.android?.backgroundColor).toBe('#0d0f12');
     expect(appConfig.plugins?.SystemBars).toMatchObject({
       insetsHandling: 'native',
       initialViewportFitValueHint: 'cover',

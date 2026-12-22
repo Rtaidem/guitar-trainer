@@ -5,12 +5,12 @@ import {
 } from './helpers';
 
 const SECTIONS = [
+  { label: 'Тюнер', heading: 'Тюнер' },
   { label: 'Круг', heading: 'Круг' },
-  { label: 'Как играть', heading: 'Как играть' },
   { label: 'Лады', heading: 'Лады' },
   { label: 'Гриф', heading: 'Гриф' },
   { label: 'Метроном', heading: 'Метроном' },
-  { label: 'Тюнер', heading: 'Тюнер' },
+  { label: 'Как играть', heading: 'Как играть' },
 ] as const;
 
 test.describe('Responsive layout', () => {
@@ -28,7 +28,13 @@ test.describe('Responsive layout', () => {
     }
 
     const nav = page.getByRole('navigation', { name: 'Разделы приложения' });
-    await expect(nav.getByRole('button')).toHaveCount(6);
+    const navButtons = nav.getByRole('button');
+    await expect(navButtons).toHaveCount(6);
+    await expect(navButtons).toHaveText(['', '', '', '', '', '']);
+    await expect(navButtons).toHaveAttribute('aria-label', /^(Тюнер|Круг|Лады|Гриф|Метроном|Как играть)$/);
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Тюнер' }),
+    ).toBeVisible();
   });
 
   test('centers main content and brand in the desktop column', async ({

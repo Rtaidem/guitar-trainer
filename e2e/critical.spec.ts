@@ -6,6 +6,7 @@ test.describe('Critical scenarios', () => {
     page,
   }) => {
     await page.goto('./');
+    await gotoSection(page, 'Круг');
     await expect(
       page.getByRole('heading', { level: 1, name: 'Круг' }),
     ).toBeVisible();
@@ -74,6 +75,7 @@ test.describe('Critical scenarios', () => {
     page,
   }) => {
     await page.goto('./');
+    await gotoSection(page, 'Круг');
     const modes = page.getByRole('list', { name: 'Лады тональности' });
     await expect(modes.getByRole('button')).toHaveCount(7);
     await expect(modes).toContainText('C · Ионийский (Ionian)');
@@ -109,6 +111,7 @@ test.describe('Critical scenarios', () => {
     page,
   }) => {
     await page.goto('./');
+    await gotoSection(page, 'Круг');
 
     await page
       .getByRole('button', {
@@ -318,14 +321,14 @@ test.describe('Critical scenarios', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
       'content',
-      '#1a1410',
+      '#0d0f12',
     );
 
     await page.getByRole('button', { name: 'Включить светлую тему' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
       'content',
-      '#f7f1e7',
+      '#f6f5f2',
     );
     await expect(
       page.getByRole('button', { name: 'Включить тёмную тему' }),
@@ -334,7 +337,7 @@ test.describe('Critical scenarios', () => {
       await page.evaluate(
         () => getComputedStyle(document.documentElement).backgroundColor,
       ),
-    ).toBe('rgb(247, 241, 231)');
+    ).toBe('rgb(246, 245, 242)');
     await expectNoHorizontalOverflow(page);
 
     await page.reload();
@@ -347,13 +350,13 @@ test.describe('Critical scenarios', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
       'content',
-      '#1a1410',
+      '#0d0f12',
     );
     expect(
       await page.evaluate(
         () => getComputedStyle(document.documentElement).backgroundColor,
       ),
-    ).toBe('rgb(18, 16, 14)');
+    ).toBe('rgb(13, 15, 18)');
   });
 
   test('scrolls to the top when opening a section or a guide chapter', async ({

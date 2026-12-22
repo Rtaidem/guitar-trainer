@@ -73,7 +73,7 @@ describe('App shell and navigation', () => {
     window.localStorage.clear();
   });
 
-  it('renders accessible landmarks and six sections with the circle active by default', () => {
+  it('renders accessible landmarks and six icon-only sections with the tuner active by default', () => {
     render(<App />);
 
     expect(screen.getByRole('banner')).toHaveTextContent('Круг гитариста');
@@ -81,23 +81,25 @@ describe('App shell and navigation', () => {
       'Офлайн-тренажёр для гитаристов',
     );
     const nav = getNav();
-    for (const label of [
+    const navButtons = within(nav).getAllByRole('button');
+    expect(navButtons).toHaveLength(6);
+    expect(navButtons.map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Тюнер',
       'Круг',
-      'Как играть',
       'Лады',
       'Гриф',
       'Метроном',
-      'Тюнер',
-    ]) {
-      expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument();
+      'Как играть',
+    ]);
+    for (const button of navButtons) {
+      expect(button.textContent).toBe('');
     }
-    expect(within(nav).getAllByRole('button')).toHaveLength(6);
 
-    expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
-    expect(getNavButton('Как играть')).not.toHaveAttribute('aria-current');
+    expect(getNavButton('Тюнер')).toHaveAttribute('aria-current', 'page');
+    expect(getNavButton('Круг')).not.toHaveAttribute('aria-current');
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Круг' }),
+      screen.getByRole('heading', { level: 1, name: 'Тюнер' }),
     ).toBeInTheDocument();
   });
 
@@ -191,6 +193,7 @@ describe('App shell and navigation', () => {
 
   it('passes the selected tonic and spelling from the circle to modes and fretboard', () => {
     render(<App />);
+    fireEvent.click(getNavButton('Круг'));
 
     fireEvent.click(
       screen.getByRole('button', {
@@ -246,6 +249,7 @@ describe('App shell and navigation', () => {
 
   it('selects A minor on the circle and opens A Aeolian in modes and fretboard', () => {
     render(<App />);
+    fireEvent.click(getNavButton('Круг'));
 
     fireEvent.click(
       screen.getByRole('button', {
@@ -327,7 +331,7 @@ describe('App shell and navigation', () => {
     ).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('handles the native back button: returns to the previous section, then exits from the circle', () => {
+  it('handles the native back button: returns to the previous section, then exits from the tuner', () => {
     render(<App />);
 
     const pressBack = (): boolean => {
@@ -346,7 +350,7 @@ describe('App shell and navigation', () => {
       screen.getByRole('heading', { level: 1, name: 'Как играть' }),
     ).toBeInTheDocument();
     expect(pressBack()).toBe(true);
-    expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
+    expect(getNavButton('Тюнер')).toHaveAttribute('aria-current', 'page');
 
     fireEvent.click(getNavButton('Лады'));
     fireEvent.click(getNavButton('Гриф'));
@@ -357,7 +361,7 @@ describe('App shell and navigation', () => {
     ).toBeInTheDocument();
 
     expect(pressBack()).toBe(true);
-    expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
+    expect(getNavButton('Тюнер')).toHaveAttribute('aria-current', 'page');
     expect(pressBack()).toBe(false);
   });
 
@@ -432,6 +436,7 @@ describe('App shell and navigation', () => {
 
   it('opens a mode selected in the circle modes list in the modes section', () => {
     render(<App />);
+    fireEvent.click(getNavButton('Круг'));
 
     const modes = screen.getByRole('list', { name: 'Лады тональности' });
     fireEvent.click(
@@ -455,13 +460,13 @@ describe('App shell and navigation', () => {
   it('toggles between dark and light themes, persists the choice and restores it on reload', () => {
     const meta = document.createElement('meta');
     meta.name = 'theme-color';
-    meta.content = '#1a1410';
+    meta.content = '#0d0f12';
     document.head.append(meta);
 
     try {
       const { unmount } = render(<App />);
       expect(document.documentElement.dataset.theme).toBe('dark');
-      expect(meta.content).toBe('#1a1410');
+      expect(meta.content).toBe('#0d0f12');
       const toLight = screen.getByRole('button', {
         name: 'Включить светлую тему',
       });
@@ -469,7 +474,7 @@ describe('App shell and navigation', () => {
 
       fireEvent.click(toLight);
       expect(document.documentElement.dataset.theme).toBe('light');
-      expect(meta.content).toBe('#f7f1e7');
+      expect(meta.content).toBe('#f6f5f2');
       expect(window.localStorage.getItem('guitar-circle:theme:v1')).toBe(
         'light',
       );
@@ -480,7 +485,7 @@ describe('App shell and navigation', () => {
       unmount();
       render(<App />);
       expect(document.documentElement.dataset.theme).toBe('light');
-      expect(meta.content).toBe('#f7f1e7');
+      expect(meta.content).toBe('#f6f5f2');
       expect(
         screen.getByRole('button', { name: 'Включить тёмную тему' }),
       ).toBeInTheDocument();
@@ -489,7 +494,7 @@ describe('App shell and navigation', () => {
         screen.getByRole('button', { name: 'Включить тёмную тему' }),
       );
       expect(document.documentElement.dataset.theme).toBe('dark');
-      expect(meta.content).toBe('#1a1410');
+      expect(meta.content).toBe('#0d0f12');
       expect(window.localStorage.getItem('guitar-circle:theme:v1')).toBe('dark');
     } finally {
       meta.remove();

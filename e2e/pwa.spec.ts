@@ -62,7 +62,7 @@ test('skips the service worker and install button in the Capacitor native runtim
   ).toHaveCount(0);
 
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Круг' }),
+    page.getByRole('heading', { level: 1, name: 'Тюнер' }),
   ).toBeVisible();
 });
 
@@ -89,8 +89,8 @@ test.describe('PWA and offline', () => {
     expect(manifest.description.length).toBeGreaterThan(10);
     expect(manifest.start_url).toBe(getBasePath(baseURL));
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#1a1410');
-    expect(manifest.background_color).toBe('#12100e');
+    expect(manifest.theme_color).toBe('#0d0f12');
+    expect(manifest.background_color).toBe('#0d0f12');
     expect(manifest.lang).toBe('ru');
 
     expect(manifest.icons.map((icon) => icon.sizes)).toEqual(
@@ -186,8 +186,12 @@ test.describe('PWA and offline', () => {
     expect(reloadResponse?.fromServiceWorker()).toBe(true);
     expect(await page.evaluate(() => navigator.onLine)).toBe(false);
     await expect(
-      page.getByRole('heading', { level: 1, name: 'Круг' }),
+      page.getByRole('heading', { level: 1, name: 'Тюнер' }),
     ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Включить микрофон' }),
+    ).toBeVisible();
+    await gotoSection(page, 'Круг');
     await expect(
       page.getByRole('region', { name: 'Тональность C' }),
     ).toBeVisible();
