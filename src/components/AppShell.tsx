@@ -1,17 +1,23 @@
 import type { ReactNode } from 'react';
 import { SECTIONS, type SectionId } from '../lib/sections';
+import type { ThemeMode } from '../lib/theme';
 import { PwaInstallButton } from './PwaInstallButton';
 import { SectionIcon } from './SectionIcon';
+import { ThemeToggle } from './ThemeToggle';
 
 export interface AppShellProps {
   readonly activeSection: SectionId;
   readonly onNavigate: (section: SectionId) => void;
+  readonly theme: ThemeMode;
+  readonly onToggleTheme: () => void;
   readonly children: ReactNode;
 }
 
 export function AppShell({
   activeSection,
   onNavigate,
+  theme,
+  onToggleTheme,
   children,
 }: AppShellProps) {
   return (
@@ -44,7 +50,10 @@ export function AppShell({
               </p>
             </div>
           </div>
-          <PwaInstallButton />
+          <div className="app-header__actions">
+            <PwaInstallButton />
+            <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+          </div>
         </div>
       </header>
 

@@ -18,6 +18,11 @@
   --color-success: #8fd19e;
   --color-focus: #ffd98a;
   --color-scrim: rgba(18, 16, 14, 0.94);
+  --color-bg-top: #2a2118;
+  --color-nav-bg: rgba(26, 21, 17, 0.97);
+  --color-error-border: #d97757;
+  --color-error-bg: rgba(217, 119, 87, 0.14);
+  --color-error-text: #ffd8c9;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -43,6 +48,32 @@
   color: var(--color-text);
 }
 
+[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f7f1e7;
+  --color-bg-elevated: #f1e8da;
+  --color-surface: #fffdf9;
+  --color-surface-raised: #efe5d5;
+  --color-surface-hover: #e6d8c3;
+  --color-border: #cbb79d;
+  --color-border-strong: #9b7a55;
+  --color-text: #2a1e12;
+  --color-text-muted: #5d4a36;
+  --color-accent: #9c5600;
+  --color-accent-strong: #7c4300;
+  --color-accent-soft: rgba(156, 86, 0, 0.12);
+  --color-accent-contrast: #fffaf2;
+  --color-success: #2b6e3f;
+  --color-focus: #7a3e00;
+  --color-scrim: rgba(247, 241, 231, 0.94);
+  --color-bg-top: #fffbf4;
+  --color-nav-bg: rgba(255, 253, 249, 0.97);
+  --color-error-border: #b33a1f;
+  --color-error-bg: rgba(179, 58, 31, 0.1);
+  --color-error-text: #7a2413;
+  --shadow-card: 0 8px 24px rgba(74, 52, 28, 0.14);
+}
+
 *,
 *::before,
 *::after {
@@ -58,7 +89,11 @@ body,
 body {
   margin: 0;
   min-height: 100vh;
-  background: radial-gradient(circle at top, #2a2118, var(--color-bg) 70%);
+  background: radial-gradient(
+    circle at top,
+    var(--color-bg-top),
+    var(--color-bg) 70%
+  );
   overflow-wrap: anywhere;
 }
 
@@ -174,7 +209,7 @@ textarea {
   gap: 2px;
   padding: 0.35rem 0.35rem calc(0.35rem + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-border);
-  background: rgba(26, 21, 17, 0.97);
+  background: var(--color-nav-bg);
   backdrop-filter: blur(8px);
 }
 
@@ -1596,10 +1631,10 @@ button.fretboard__cell--tonic:hover {
 
 .metronome-error {
   padding: var(--space-3) var(--space-4);
-  border: 1px solid #d97757;
+  border: 1px solid var(--color-error-border);
   border-radius: var(--radius-sm);
-  background: rgba(217, 119, 87, 0.14);
-  color: #ffd8c9;
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
 }
 
 .metronome-settings {
@@ -1681,8 +1716,44 @@ button.fretboard__cell--tonic:hover {
   min-width: 0;
 }
 
+.app-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .pwa-install-button {
   flex: none;
+}
+
+.theme-toggle {
+  flex: none;
+  gap: 0.4rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: var(--radius-full);
+  font-size: 0.86rem;
+}
+
+.theme-toggle__icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: none;
+  display: block;
+}
+
+@media (max-width: 480px) {
+  .theme-toggle {
+    width: var(--tap-min);
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .theme-toggle__label {
+    display: none;
+  }
 }
 
 .pwa-notices {

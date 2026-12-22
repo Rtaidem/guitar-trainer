@@ -20,6 +20,7 @@ import {
 } from './lib/navigationHistory';
 import type { SectionId } from './lib/sections';
 import { scrollToTop } from './lib/scrollToTop';
+import { useTheme } from './lib/useTheme';
 import { useNativeBackButton } from './native/useNativeBackButton';
 import { PwaNotices } from './pwa/PwaNotices';
 import { usePwaUpdates } from './pwa/usePwaUpdates';
@@ -61,6 +62,7 @@ export function App() {
     quality: 'major',
   }));
   const pwaUpdates = usePwaUpdates();
+  const { theme, toggleTheme } = useTheme();
 
   const commitNavigation = (next: NavigationState): void => {
     navigationRef.current = next;
@@ -178,7 +180,12 @@ export function App() {
         onDismissRefresh={pwaUpdates.dismissNeedRefresh}
         onDismissOffline={pwaUpdates.dismissOfflineReady}
       />
-      <AppShell activeSection={activeSection} onNavigate={navigate}>
+      <AppShell
+        activeSection={activeSection}
+        onNavigate={navigate}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+      >
         {content}
       </AppShell>
     </>
