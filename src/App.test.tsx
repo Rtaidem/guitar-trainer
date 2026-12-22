@@ -120,6 +120,29 @@ describe('App shell and navigation', () => {
     expect(getNavButton('Круг')).toHaveAttribute('aria-current', 'page');
   });
 
+  it('scrolls to the top when switching sections and using native back', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    render(<App />);
+    scrollTo.mockClear();
+
+    fireEvent.click(getNavButton('Лады'));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    fireEvent.click(getNavButton('Гриф'));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    act(() => {
+      nativeBackMocks.handler?.();
+    });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    fireEvent.click(getNavButton('Круг'));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
   it('renders the metronome screen with working transport controls', () => {
     render(<App />);
 

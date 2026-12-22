@@ -263,6 +263,39 @@ test.describe('Critical scenarios', () => {
     ).toBeDisabled();
   });
 
+  test('scrolls to the top when opening a section or a guide chapter', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await gotoSection(page, 'Как играть');
+
+    const list = page.getByRole('list', { name: 'Главы' });
+    await list.getByRole('button', { name: /Что такое лады/ }).click();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Что такое лады' }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await page
+      .getByRole('button', { name: 'Следующая глава: Два способа получить лад' })
+      .click();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Два способа получить лад' }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await gotoSection(page, 'Лады');
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('modes: switches between five pentatonic boxes', async ({ page }) => {
     await page.goto('./');
     await gotoSection(page, 'Лады');

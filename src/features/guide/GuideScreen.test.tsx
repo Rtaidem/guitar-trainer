@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GUIDE_CHAPTERS } from '../../content';
 import { GuideScreen } from './GuideScreen';
 
@@ -8,6 +8,10 @@ function openChapter(titlePattern: RegExp) {
 }
 
 describe('GuideScreen', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('lists eight chapters with order, titles and summaries', () => {
     render(<GuideScreen />);
 
@@ -142,6 +146,35 @@ describe('GuideScreen', () => {
         name: 'Не путайте лад и гамму на грифе',
       }),
     ).toBeInTheDocument();
+  });
+
+  it('scrolls to the top when opening a chapter, changing chapters and returning to the list', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    render(<GuideScreen />);
+    scrollTo.mockClear();
+
+    openChapter(/Что такое кварто-квинтовый круг/);
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Следующая глава: Почему порядок именно такой',
+      }),
+    );
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Предыдущая глава: Что такое кварто-квинтовый круг',
+      }),
+    );
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+
+    scrollTo.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'К списку глав' }));
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
   it('opens every chapter without errors and shows its blocks', () => {
