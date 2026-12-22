@@ -4026,3 +4026,55 @@ body {
   padding: 0.4rem 0.45rem 0.4rem 0.8rem;
   box-shadow: none;
 }
+
+/* Touch feedback: suppress Android WebView blue tap highlight */
+
+html,
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+[role='button'],
+.circle-diagram,
+.circle-key {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+
+button,
+[role='button'],
+.circle-key,
+.circle-diagram {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button:focus:not(:focus-visible),
+[role='button']:focus:not(:focus-visible),
+.circle-key:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.circle-key {
+  transition: opacity 120ms ease;
+}
+
+.circle-key:active {
+  opacity: 0.72;
+}
+
+.nav-item:active,
+.btn:active,
+.guide-card:active,
+.mode-item:active,
+.tuner-string:active,
+.tonic-option:active,
+.scale-option:active {
+  opacity: 0.78;
+}
