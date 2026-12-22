@@ -163,7 +163,7 @@ describe('ModesScreen', () => {
       within(applications).getByRole('article', { name: 'Каданс I–IV–V' }),
     ).toHaveTextContent('C–F–G');
 
-    const fingering = within(card).getByRole('region', {
+    const fingering = screen.getByRole('region', {
       name: 'Аппликатура',
     });
     expect(fingering).toHaveTextContent('Позиция 1: тоника на 6-й струне');
@@ -225,7 +225,7 @@ describe('ModesScreen', () => {
     expectPrecedes(fingering, contexts, 'Аппликатура before Два контекста');
     expectPrecedes(fingering, applications, 'Аппликатура before Применения');
     expectPrecedes(fingering, openButton, 'Аппликатура before Открыть на грифе');
-    expect(openButton.parentElement).toBe(fingering.parentElement);
+    expect(fingering.parentElement).toContainElement(openButton);
     expect(fingering).toBeVisible();
     expect(
       getDiagram('Аппликатура: Ионийский, тоника C'),

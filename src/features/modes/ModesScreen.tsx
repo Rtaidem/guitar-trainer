@@ -142,8 +142,8 @@ export function ModesScreen({
         <h1>Лады</h1>
         <p className="lead">
           Девять звукорядов: семь ладов и две пентатоники. Выберите звукоряд и
-          тонику — увидите формулу, ноты, два способа получения лада, типовые
-          применения и аппликатуру на грифе.
+          тонику — сразу увидите аппликатуру на грифе, а ниже формулу, ноты, два
+          способа получения лада и типовые применения.
         </p>
       </div>
 
@@ -159,6 +159,56 @@ export function ModesScreen({
           (например, F# и Gb) появляется переключатель; по умолчанию берётся
           диезное написание из ядра.
         </p>
+      </Card>
+
+      <Card className="scale-card">
+        <section className="scale-fingering" aria-label="Аппликатура">
+          <h3>Аппликатура</h3>
+          {patterns.length > 1 ? (
+            <SegmentedControl
+              label={usesBoxes ? 'Бокс аппликатуры' : 'Позиция аппликатуры'}
+              value={pattern.id}
+              options={patterns.map((item, index) => ({
+                value: item.id,
+                label: usesBoxes
+                  ? `Бокс ${index + 1}`
+                  : `${item.anchor.string}-я струна`,
+              }))}
+              onChange={(patternId) => {
+                const nextIndex = patterns.findIndex(
+                  (item) => item.id === patternId,
+                );
+                if (nextIndex >= 0) {
+                  setBoxIndex(nextIndex);
+                }
+              }}
+            />
+          ) : null}
+          <div className="fingering-info">
+            <h4>{pattern.name}</h4>
+            <p>{pattern.description}</p>
+            <p className="hint">
+              {`Лады ${resolved.minFret}–${resolved.maxFret}. Струны 1–6 показаны сверху вниз, открытая струна — столбец 0.`}
+            </p>
+          </div>
+          <FretboardDiagram
+            fretboard={fretboard}
+            cells={resolved.cells}
+            variant="compact"
+            labelMode="note"
+            ariaLabel={`Аппликатура: ${card.russianName}, тоника ${tonicName}`}
+          />
+          <p className="hint">
+            Ромб в углу и квадратная форма отмечают тонику; подписи — ноты для
+            выбранной тоники. Гриф можно прокручивать по горизонтали.
+          </p>
+        </section>
+
+        <div className="scale-actions">
+          <Button variant="primary" onClick={handleOpenFretboard}>
+            Открыть на грифе
+          </Button>
+        </div>
       </Card>
 
       <Card className="scale-card" aria-labelledby="scale-card-title">
@@ -304,54 +354,6 @@ export function ModesScreen({
             ))}
           </div>
         </section>
-
-        <section className="scale-fingering" aria-label="Аппликатура">
-          <h3>Аппликатура</h3>
-          {patterns.length > 1 ? (
-            <SegmentedControl
-              label={usesBoxes ? 'Бокс аппликатуры' : 'Позиция аппликатуры'}
-              value={pattern.id}
-              options={patterns.map((item, index) => ({
-                value: item.id,
-                label: usesBoxes
-                  ? `Бокс ${index + 1}`
-                  : `${item.anchor.string}-я струна`,
-              }))}
-              onChange={(patternId) => {
-                const nextIndex = patterns.findIndex(
-                  (item) => item.id === patternId,
-                );
-                if (nextIndex >= 0) {
-                  setBoxIndex(nextIndex);
-                }
-              }}
-            />
-          ) : null}
-          <div className="fingering-info">
-            <h4>{pattern.name}</h4>
-            <p>{pattern.description}</p>
-            <p className="hint">
-              {`Лады ${resolved.minFret}–${resolved.maxFret}. Струны 1–6 показаны сверху вниз, открытая струна — столбец 0.`}
-            </p>
-          </div>
-          <FretboardDiagram
-            fretboard={fretboard}
-            cells={resolved.cells}
-            variant="compact"
-            labelMode="note"
-            ariaLabel={`Аппликатура: ${card.russianName}, тоника ${tonicName}`}
-          />
-          <p className="hint">
-            Ромб в углу и квадратная форма отмечают тонику; подписи — ноты для
-            выбранной тоники. Гриф можно прокручивать по горизонтали.
-          </p>
-        </section>
-
-        <div className="scale-actions">
-          <Button variant="primary" onClick={handleOpenFretboard}>
-            Открыть на грифе
-          </Button>
-        </div>
       </Card>
     </div>
   );

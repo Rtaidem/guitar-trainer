@@ -212,6 +212,18 @@ test.describe('Critical scenarios', () => {
       page.locator('[aria-label="Ноты звукоряда"] strong'),
     ).toHaveText(['D', 'E', 'F', 'G', 'A', 'B', 'C']);
 
+    const fingering = page.getByRole('region', { name: 'Аппликатура' });
+    const formula = page.getByRole('region', { name: 'Формула звукоряда' });
+    const fingeringBox = await fingering.boundingBox();
+    const formulaBox = await formula.boundingBox();
+    expect(fingeringBox).not.toBeNull();
+    expect(formulaBox).not.toBeNull();
+    expect(
+      (fingeringBox?.y ?? Number.POSITIVE_INFINITY) <
+        (formulaBox?.y ?? Number.NEGATIVE_INFINITY),
+      'Аппликатура should be above the scale details',
+    ).toBe(true);
+
     const positions = page.getByRole('group', { name: 'Позиция аппликатуры' });
     await expect(positions.getByRole('button')).toHaveCount(2);
     await positions.getByRole('button', { name: '5-я струна' }).click();
