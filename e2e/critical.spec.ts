@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { gotoSection } from './helpers';
+import { expectNoHorizontalOverflow, gotoSection } from './helpers';
 
 test.describe('Critical scenarios', () => {
   test('circle: selects major keys, shows degrees, switches direction and spelling, opens modes', async ({
@@ -261,6 +261,51 @@ test.describe('Critical scenarios', () => {
     await expect(
       page.getByRole('button', { name: 'Сбросить подсветку' }),
     ).toBeDisabled();
+  });
+
+  test('theme: switches between dark and light themes, persists the choice and updates theme-color', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#1a1410',
+    );
+
+    await page.getByRole('button', { name: 'Включить светлую тему' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#f7f1e7',
+    );
+    await expect(
+      page.getByRole('button', { name: 'Включить тёмную тему' }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).backgroundColor,
+      ),
+    ).toBe('rgb(247, 241, 231)');
+    await expectNoHorizontalOverflow(page);
+
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect(
+      page.getByRole('button', { name: 'Включить тёмную тему' }),
+    ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      '#1a1410',
+    );
+    expect(
+      await page.evaluate(
+        () => getComputedStyle(document.documentElement).backgroundColor,
+      ),
+    ).toBe('rgb(18, 16, 14)');
   });
 
   test('scrolls to the top when opening a section or a guide chapter', async ({

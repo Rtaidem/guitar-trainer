@@ -402,6 +402,69 @@ describe('App shell and navigation', () => {
     expect(progressions).not.toHaveTextContent(/A#|E#|##/);
   });
 
+  it('toggles between dark and light themes, persists the choice and restores it on reload', () => {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = '#1a1410';
+    document.head.append(meta);
+
+    try {
+      const { unmount } = render(<App />);
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(meta.content).toBe('#1a1410');
+      const toLight = screen.getByRole('button', {
+        name: 'Включить светлую тему',
+      });
+      expect(toLight).toHaveTextContent('Светлая');
+
+      fireEvent.click(toLight);
+      expect(document.documentElement.dataset.theme).toBe('light');
+      expect(meta.content).toBe('#f7f1e7');
+      expect(window.localStorage.getItem('guitar-circle:theme:v1')).toBe(
+        'light',
+      );
+      expect(
+        screen.getByRole('button', { name: 'Включить тёмную тему' }),
+      ).toHaveTextContent('Тёмная');
+
+      unmount();
+      render(<App />);
+      expect(document.documentElement.dataset.theme).toBe('light');
+      expect(meta.content).toBe('#f7f1e7');
+      expect(
+        screen.getByRole('button', { name: 'Включить тёмную тему' }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Включить тёмную тему' }),
+      );
+      expect(document.documentElement.dataset.theme).toBe('dark');
+      expect(meta.content).toBe('#1a1410');
+      expect(window.localStorage.getItem('guitar-circle:theme:v1')).toBe('dark');
+    } finally {
+      meta.remove();
+    }
+  });
+
+  it('switches themes in memory when localStorage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+
+    render(<App />);
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Включить светлую тему' }),
+    );
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(
+      screen.getByRole('button', { name: 'Включить тёмную тему' }),
+    ).toHaveAttribute('aria-label', 'Включить тёмную тему');
+  });
+
   it('shows the install button only when the browser offers installation', () => {
     render(<App />);
 
