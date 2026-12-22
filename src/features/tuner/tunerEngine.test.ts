@@ -224,6 +224,28 @@ describe('TunerEngine', () => {
     engine.stop();
   });
 
+  it('attenuates out-of-band high frequencies before decimation', async () => {
+    vi.useFakeTimers();
+    const detect = vi.fn(() => null);
+    const { engine } = setup({
+      frequency: 23500,
+      amplitude: 0.5,
+      detect,
+    });
+    await expect(engine.start()).resolves.toBe(true);
+    vi.advanceTimersByTime(TUNER_ANALYSIS_INTERVAL_MS);
+    const samples = detect.mock.calls[0]?.[0] as Float32Array | undefined;
+    expect(samples).toBeDefined();
+    let sumSquares = 0;
+    for (let index = 0; index < (samples?.length ?? 0); index += 1) {
+      const value = samples?.[index] ?? 0;
+      sumSquares += value * value;
+    }
+    const rms = Math.sqrt(sumSquares / (samples?.length ?? 1));
+    expect(rms).toBeLessThan(0.003);
+    engine.stop();
+  });
+
   it('falls back to default microphone constraints when the device rejects them', async () => {
     const stream = createStream().stream;
     const getUserMedia = vi

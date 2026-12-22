@@ -208,6 +208,106 @@ describe('detectPitch', () => {
     assertFrequency(samples, sampleRate, frequency, 8);
   });
 
+  it('keeps the fundamental when it is missing or masked by a nearby resonance', () => {
+    const length = 4096;
+    const missingFundamental = new Float32Array(length);
+    for (let index = 0; index < length; index += 1) {
+      const phase = (2 * Math.PI * 110 * index) / sampleRate;
+      missingFundamental[index] =
+        0.5 * Math.sin(2 * phase + 0.2) +
+        0.28 * Math.sin(3 * phase + 0.5) +
+        0.14 * Math.sin(4 * phase + 0.9) +
+        0.08 * Math.sin(5 * phase + 0.1);
+    }
+    assertFrequency(missingFundamental, sampleRate, 110, 8);
+
+    const engineRate = 24000;
+    const engineLength = 8192;
+    const maskedFundamental = new Float32Array(engineLength);
+    for (let index = 0; index < engineLength; index += 1) {
+      const time = index / engineRate;
+      const phase = 2 * Math.PI * 110 * time;
+      const envelope = Math.exp(-2 * time);
+      maskedFundamental[index] =
+        0.15 * Math.sin(2 * Math.PI * 105 * time) +
+        envelope *
+          (0.04 * Math.sin(phase) +
+            0.3 * Math.sin(2 * phase + 0.2) +
+            0.2 * Math.sin(3 * phase + 0.5) +
+            0.12 * Math.sin(4 * phase + 0.9) +
+            0.07 * Math.sin(5 * phase + 0.1));
+    }
+    assertFrequency(maskedFundamental, engineRate, 110, 10);
+  });
+
+  it('detects very weak fundamentals when overtones dominate on every guitar string', () => {
+    const engineRate = 24000;
+    const length = 8192;
+    for (const frequency of [82.41, 110, 146.83, 196, 246.94, 329.63]) {
+      const samples = new Float32Array(length);
+      for (let index = 0; index < length; index += 1) {
+        const phase = (2 * Math.PI * frequency * index) / engineRate;
+        samples[index] =
+          0.002 * Math.sin(phase) +
+          0.5 * Math.sin(2 * phase + 0.2) +
+          0.2 * Math.sin(3 * phase + 0.5) +
+          0.1 * Math.sin(4 * phase + 0.9);
+      }
+      assertFrequency(samples, engineRate, frequency, 10);
+    }
+  });
+
+  it('rejects an onset window that still contains mostly pre-note silence', () => {
+    const engineRate = 24000;
+    const length = 8192;
+    const samples = new Float32Array(length);
+    let seed = 777;
+    const random = (): number => {
+      seed = (1664525 * seed + 1013904223) >>> 0;
+      return seed / 0xffffffff - 0.5;
+    };
+    const pluck = Math.floor(0.26 * engineRate);
+    const frequency = 82.41;
+    for (let index = 0; index < length; index += 1) {
+      let value = 0.0006 * random();
+      const time = (index - pluck) / engineRate;
+      if (time >= 0) {
+        const attack = 1 - Math.exp(-time / 0.003);
+        let stringValue = 0;
+        for (let harmonic = 1; harmonic <= 10; harmonic += 1) {
+          let amplitude = (1 / Math.pow(harmonic, 1.3)) * (0.6 + random() * 0.8);
+          if (harmonic === 1) {
+            amplitude *= 0.15;
+          }
+          const phase =
+            2 * Math.PI * frequency * harmonic * time + harmonic * 0.23;
+          stringValue +=
+            0.5 *
+            amplitude *
+            Math.exp(-time / (1.5 / (1 + 0.35 * harmonic))) *
+            Math.sin(phase);
+        }
+        let transient = 0;
+        if (time < 0.04) {
+          let noise = 0;
+          for (let k = 0; k < 8; k += 1) {
+            noise += random();
+          }
+          transient = 0.35 * Math.exp(-time / 0.006) * noise * 0.25;
+        }
+        value += attack * stringValue + transient;
+      }
+      samples[index] = value;
+    }
+    expect(
+      detectPitch(samples, engineRate, {
+        minHz: 25,
+        maxHz: 1500,
+        silenceThreshold: 0.0005,
+      }),
+    ).toBeNull();
+  });
+
   it('does not jump an octave when the second harmonic dominates', () => {
     const length = 4096;
     const samples = new Float32Array(length);

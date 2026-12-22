@@ -588,18 +588,56 @@ describe('TunerScreen', () => {
     expect(getStatus()).toHaveTextContent('Строй');
   });
 
-  it('requires three consistent frames before switching the auto-detected string', async () => {
+  it('does not show a wild reading on the first unstable onset frame', async () => {
+    const { fake } = setup({ frequency: 82.41 });
+    fireEvent.click(
+      within(getStringGroup()).getByRole('button', {
+        name: 'Струна 6: E2',
+      }),
+    );
+    await startMicrophone();
+    fake.analyser.components = null;
+    fake.analyser.frequency = 412;
+    advanceFrames(1);
+    expect(screen.getByLabelText('Определённая нота')).toHaveTextContent('—');
+    expect(screen.getByLabelText('Отклонение в центах')).toHaveTextContent('—');
+
+    fake.analyser.frequency = 82.41;
+    advanceFrames(2);
+    expect(screen.getByLabelText('Определённая нота')).toHaveTextContent('E2');
+    expect(screen.getByText('82.4 Гц')).toBeInTheDocument();
+  });
+
+  it('holds the last stable string through a brief octave glitch and never shows huge cents', async () => {
     const { fake } = setup({ frequency: 329.63 });
     await startMicrophone();
-    advanceFrames();
-    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
-
-    fake.analyser.frequency = 110;
     advanceFrames(2);
     expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('Строй');
 
+    fake.analyser.frequency = 82.41;
+    advanceFrames(3);
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('Строй');
+    expect(screen.getByLabelText('Отклонение в центах')).toHaveTextContent(
+      '0 центов',
+    );
+
+    fake.analyser.frequency = 329.63;
     advanceFrames(1);
-    expect(screen.getByText('Струна 5 · A2')).toBeInTheDocument();
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('Строй');
+
+    fake.analyser.frequency = 82.41;
+    advanceFrames(5);
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('Строй');
+    advanceFrames(1);
+    expect(screen.getByText('Струна 6 · E2')).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('Строй');
+    expect(screen.getByLabelText('Отклонение в центах')).toHaveTextContent(
+      '0 центов',
+    );
   });
 
   it('stops the microphone when unmounted', async () => {
