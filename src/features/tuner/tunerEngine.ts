@@ -41,6 +41,48 @@ export interface TunerEngineOptions {
 
 const TUNER_SILENCE_THRESHOLD = 0.0005;
 const MIN_CLARITY = 0.5;
+const ANTI_ALIAS_TAPS = 31;
+const ANTI_ALIAS_HALF = (ANTI_ALIAS_TAPS - 1) / 2;
+const ANTI_ALIAS_CUTOFF = 0.21;
+
+const ANTI_ALIAS_COEFFICIENTS = ((): Float64Array => {
+  const coefficients = new Float64Array(ANTI_ALIAS_TAPS);
+  let sum = 0;
+  for (let index = 0; index < ANTI_ALIAS_TAPS; index += 1) {
+    const offset = index - ANTI_ALIAS_HALF;
+    const sinc =
+      offset === 0
+        ? 2 * ANTI_ALIAS_CUTOFF
+        : Math.sin(2 * Math.PI * ANTI_ALIAS_CUTOFF * offset) /
+          (Math.PI * offset);
+    const window =
+      0.54 - 0.46 * Math.cos((2 * Math.PI * index) / (ANTI_ALIAS_TAPS - 1));
+    coefficients[index] = sinc * window;
+    sum += coefficients[index];
+  }
+  for (let index = 0; index < ANTI_ALIAS_TAPS; index += 1) {
+    coefficients[index] /= sum;
+  }
+  return coefficients;
+})();
+
+function downsampleByTwo(
+  input: Float32Array,
+  output: Float32Array,
+): void {
+  const length = input.length;
+  for (let index = 0; index < output.length; index += 1) {
+    const center = index * 2;
+    let value = 0;
+    for (let tap = 0; tap < ANTI_ALIAS_TAPS; tap += 1) {
+      const source = center + tap - ANTI_ALIAS_HALF;
+      if (source >= 0 && source < length) {
+        value += input[source] * ANTI_ALIAS_COEFFICIENTS[tap];
+      }
+    }
+    output[index] = value;
+  }
+}
 
 export function createBrowserAudioContext(): AudioContext {
   if (typeof window === 'undefined') {
@@ -297,14 +339,10 @@ export class TunerEngine {
       peak,
     });
 
-    const reduced = this.downsampled;
-    for (let index = 0; index < reduced.length; index += 1) {
-      reduced[index] =
-        (this.samples[index * 2] + this.samples[index * 2 + 1]) / 2;
-    }
+    downsampleByTwo(this.samples, this.downsampled);
 
     const result: PitchResult | null = this.options.detect(
-      reduced,
+      this.downsampled,
       this.context.sampleRate / 2,
       {
         minHz: DETECT_MIN_HZ,

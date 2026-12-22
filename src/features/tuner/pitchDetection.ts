@@ -51,6 +51,22 @@ export function detectPitch(
     return null;
   }
 
+  // Reject onset windows where the note has only just entered the right edge
+  // of the buffer and the center is still pre-note silence or noise.
+  const quarter = Math.floor(length / 4);
+  const centralEnd = length - quarter;
+  let centralEnergy = 0;
+  for (let index = quarter; index < centralEnd; index += 1) {
+    const value = samples[index] - mean;
+    centralEnergy += value * value;
+  }
+  const centralRms = Math.sqrt(
+    centralEnergy / Math.max(1, centralEnd - quarter),
+  );
+  if (centralRms < rms * ONSET_CENTRAL_RMS_RATIO) {
+    return null;
+  }
+
   // Normalize to unit RMS so the fixed YIN thresholds behave the same for
   // quiet acoustic signals and loud clipped ones.
   const scale = 1 / rms;
@@ -86,6 +102,7 @@ export function detectPitch(
   }
 
   let tauEstimate = -1;
+  let yinReliable = true;
   for (let tau = minTau; tau < maxTau; tau += 1) {
     if (cmndf[tau] < threshold) {
       let refined = tau;
@@ -108,7 +125,7 @@ export function detectPitch(
       }
     }
     if (cmndf[bestTau] > maxClarityDelta) {
-      return null;
+      yinReliable = false;
     }
     tauEstimate = bestTau;
   }
@@ -136,7 +153,14 @@ export function detectPitch(
     return null;
   }
 
-  frequency = resolveFundamental(frequency, centered, sampleRate, minHz, maxHz);
+  const resolved = resolveFundamental(
+    frequency,
+    centered,
+    sampleRate,
+    minHz,
+    maxHz,
+  );
+  frequency = resolved.frequency;
   if (
     !Number.isFinite(frequency) ||
     frequency < minHz ||
@@ -144,13 +168,31 @@ export function detectPitch(
   ) {
     return null;
   }
+  if (
+    !yinReliable &&
+    (resolved.harmonicRun < 2 || resolved.coverage < 0.2)
+  ) {
+    return null;
+  }
+
+  const yinClarity = Math.max(0, Math.min(1, 1 - cmndf[tauEstimate]));
+  const clarity = yinReliable
+    ? yinClarity
+    : Math.max(
+        yinClarity,
+        Math.min(
+          0.95,
+          0.5 + 0.05 * resolved.harmonicRun + 0.3 * resolved.coverage,
+        ),
+      );
 
   return {
     frequency,
-    clarity: Math.max(0, Math.min(1, 1 - cmndf[tauEstimate])),
+    clarity,
   };
 }
 
+const ONSET_CENTRAL_RMS_RATIO = 0.4;
 const MATCH_WEIGHT_FLOOR = 0.03;
 const HARMONICS_FOR_SCORING = 8;
 const PEAK_DIVISORS = 8;
@@ -251,15 +293,16 @@ function interpolatePeakFrequency(
 function matchPeak(
   peaks: readonly SpectrumPeak[],
   target: number,
+  harmonic = 1,
 ): SpectrumPeak | null {
+  const tolerance =
+    HARMONIC_MATCH_TOLERANCE +
+    0.0004 * (harmonic - 1) * (harmonic - 1);
   let best: SpectrumPeak | null = null;
   let bestDifference = Number.POSITIVE_INFINITY;
   for (const peak of peaks) {
     const difference = Math.abs(peak.frequency - target) / target;
-    if (
-      difference <= HARMONIC_MATCH_TOLERANCE &&
-      difference < bestDifference
-    ) {
+    if (difference <= tolerance && difference < bestDifference) {
       best = peak;
       bestDifference = difference;
     }
@@ -297,7 +340,7 @@ function refineFromHarmonics(
   }[] = [];
   let maxMagnitude = 0;
   for (let harmonic = 1; harmonic <= HARMONICS_FOR_SCORING; harmonic += 1) {
-    const peak = matchPeak(peaks, target * harmonic);
+    const peak = matchPeak(peaks, target * harmonic, harmonic);
     if (!peak) {
       continue;
     }
@@ -336,13 +379,19 @@ function refineFromHarmonics(
  * from its harmonic peaks. This keeps low-string accuracy from YIN while
  * rejecting isolated resonances and octave/subharmonic ghosts.
  */
+interface FundamentalResolution {
+  readonly frequency: number;
+  readonly harmonicRun: number;
+  readonly coverage: number;
+}
+
 function resolveFundamental(
   frequency: number,
   centered: Float32Array,
   sampleRate: number,
   minHz: number,
   maxHz: number,
-): number {
+): FundamentalResolution {
   const length = centered.length;
   let fftSize = 1;
   while (fftSize < length) {
@@ -370,7 +419,7 @@ function resolveFundamental(
     }
   }
   if (globalMax <= 0) {
-    return frequency;
+    return { frequency, harmonicRun: 0, coverage: 0 };
   }
 
   const floor = globalMax * SPECTRUM_PEAK_FLOOR;
@@ -412,46 +461,85 @@ function resolveFundamental(
     }
   }
 
+  let totalPeakMagnitude = 0;
+  for (const peak of peaks) {
+    totalPeakMagnitude += peak.magnitude / globalMax;
+  }
+
+  let bestRun = -1;
   let bestWeight = -1;
+  let bestMatchedMagnitude = -1;
   let bestFundamentalRatio = -1;
   let bestFrequency = frequency;
   for (const candidate of candidates) {
     let weightSum = 0;
+    let matchedMagnitude = 0;
+    let matchedCount = 0;
     let fundamentalRatio = 0;
+    let run = 0;
+    let longestRun = 0;
     for (let harmonic = 1; harmonic <= HARMONICS_FOR_SCORING; harmonic += 1) {
       const target = candidate * harmonic;
-      if (target >= sampleRate / 2) {
-        break;
-      }
-      const peak = matchPeak(peaks, target);
+      const peak =
+        target >= sampleRate / 2
+          ? null
+          : matchPeak(peaks, target, harmonic);
       if (!peak) {
+        run = 0;
         continue;
       }
+      matchedCount += 1;
+      run += 1;
+      if (run > longestRun) {
+        longestRun = run;
+      }
       weightSum += 1 / (harmonic * harmonic);
+      matchedMagnitude += peak.magnitude / globalMax;
       if (harmonic === 1) {
         fundamentalRatio = peak.magnitude / globalMax;
       }
     }
-    if (weightSum <= 0) {
+    if (matchedCount === 0) {
       continue;
     }
     const better =
-      weightSum > bestWeight + 1e-9 ||
-      (Math.abs(weightSum - bestWeight) <= 1e-9 &&
+      longestRun > bestRun ||
+      (longestRun === bestRun && weightSum > bestWeight + 1e-9) ||
+      (longestRun === bestRun &&
+        Math.abs(weightSum - bestWeight) <= 1e-9 &&
+        matchedMagnitude > bestMatchedMagnitude + 1e-9) ||
+      (longestRun === bestRun &&
+        Math.abs(weightSum - bestWeight) <= 1e-9 &&
+        Math.abs(matchedMagnitude - bestMatchedMagnitude) <= 1e-9 &&
         fundamentalRatio > bestFundamentalRatio + 1e-9) ||
-      (Math.abs(weightSum - bestWeight) <= 1e-9 &&
+      (longestRun === bestRun &&
+        Math.abs(weightSum - bestWeight) <= 1e-9 &&
+        Math.abs(matchedMagnitude - bestMatchedMagnitude) <= 1e-9 &&
         Math.abs(fundamentalRatio - bestFundamentalRatio) <= 1e-9 &&
         candidate < bestFrequency);
     if (better) {
+      bestRun = longestRun;
       bestWeight = weightSum;
+      bestMatchedMagnitude = matchedMagnitude;
       bestFundamentalRatio = fundamentalRatio;
       bestFrequency = candidate;
     }
   }
 
-  const yinEstimate = compatibleYinFrequency(bestFrequency, frequency);
-  if (yinEstimate !== null) {
-    return yinEstimate;
+  if (bestRun < 0) {
+    return { frequency: bestFrequency, harmonicRun: 0, coverage: 0 };
   }
-  return refineFromHarmonics(bestFrequency, peaks);
+  const yinEstimate = compatibleYinFrequency(bestFrequency, frequency);
+  const resolvedFrequency =
+    yinEstimate !== null
+      ? yinEstimate
+      : refineFromHarmonics(bestFrequency, peaks);
+  return {
+    frequency: resolvedFrequency,
+    harmonicRun: bestRun,
+    coverage:
+      totalPeakMagnitude > 0
+        ? Math.min(1, bestMatchedMagnitude / totalPeakMagnitude)
+        : 0,
+  };
 }

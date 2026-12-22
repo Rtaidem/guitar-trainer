@@ -257,6 +257,32 @@ describe('detectPitch', () => {
     }
   });
 
+  it('keeps D3 when body modes make the waveform less periodic for YIN', () => {
+    const engineRate = 24000;
+    const length = 8192;
+    const frequency = 146.83;
+    const samples = new Float32Array(length);
+    for (let index = 0; index < length; index += 1) {
+      const time = index / engineRate;
+      samples[index] =
+        0.5 * Math.sin(2 * Math.PI * frequency * time) +
+        0.18 * Math.sin(2 * Math.PI * 2 * frequency * time + 0.3) +
+        0.1 * Math.sin(2 * Math.PI * 3 * frequency * time + 0.7) +
+        0.05 * Math.sin(2 * Math.PI * 4 * frequency * time + 1.0) +
+        0.4 * Math.sin(2 * Math.PI * 105 * time) +
+        0.3 * Math.sin(2 * Math.PI * 195 * time) +
+        0.25 * Math.sin(2 * Math.PI * 270 * time) +
+        0.15 * Math.sin(2 * Math.PI * 410 * time);
+    }
+    const result = detectPitch(samples, engineRate, {
+      minHz: 25,
+      maxHz: 1500,
+    });
+    expect(result).not.toBeNull();
+    expect(result?.frequency).toBeCloseTo(frequency, 1);
+    expect(result?.clarity ?? 0).toBeGreaterThan(0.5);
+  });
+
   it('rejects an onset window that still contains mostly pre-note silence', () => {
     const engineRate = 24000;
     const length = 8192;

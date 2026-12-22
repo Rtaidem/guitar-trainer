@@ -27,6 +27,7 @@ import {
   saveTunerSettings,
   type TunerSettings,
 } from './tunerSettings';
+import { createPitchTracker } from './pitchTracker';
 
 type TunerMode = 'chromatic' | 'guitar' | 'bass';
 type BassStringCount = 4 | 5;
@@ -59,17 +60,10 @@ const ERROR_MESSAGES: Readonly<Record<TunerErrorCode, string>> = {
 const IN_TUNE_CENTS = 8;
 const REARM_CENTS = 15;
 const REQUIRED_IN_TUNE_TICKS = 5;
-const FREQUENCY_JUMP_RATIO = 0.02;
-const SILENCE_FRAMES_BEFORE_CLEAR = 2;
 const WEAK_RMS_THRESHOLD = 0.001;
 const OVERLOAD_PEAK_THRESHOLD = 0.98;
-const AUTO_STRING_CONFIRM_FRAMES = 3;
-
-interface AutoStringLock {
-  readonly stringNumber: number;
-  readonly candidate: number | null;
-  readonly candidateFrames: number;
-}
+const AUTO_STRING_SWITCH_CENTS = 120;
+const MAX_MISSING_PITCH_FRAMES = 10;
 
 interface TunerPitchSample extends PitchSample {
   readonly autoStringNumber: number | null;
@@ -147,9 +141,10 @@ export function TunerScreen({
   const [error, setError] = useState<string | null>(null);
   const engineRef = useRef<TunerEngine | null>(null);
   const inTuneTrackerRef = useRef({ key: '', ticks: 0, chimed: false });
-  const frequencyHistoryRef = useRef<number[]>([]);
-  const silenceFramesRef = useRef(0);
-  const autoStringLockRef = useRef<AutoStringLock | null>(null);
+  const pitchTrackerRef = useRef(createPitchTracker());
+  const autoStringLockRef = useRef<number | null>(null);
+  const latestLevelRef = useRef<AudioLevel | null>(null);
+  const missingPitchFramesRef = useRef(0);
 
   const selectedTuning = findTuning(mode, bassStringCount, tuningId);
   const tuningOptions =
@@ -175,35 +170,28 @@ export function TunerScreen({
       createAudioContext,
       requestMicrophone,
       onPitch: (sample) => {
-        if (!sample) {
-          silenceFramesRef.current += 1;
-          if (silenceFramesRef.current >= SILENCE_FRAMES_BEFORE_CLEAR) {
-            frequencyHistoryRef.current = [];
-            autoStringLockRef.current = null;
-            setPitch(null);
+        if (sample) {
+          missingPitchFramesRef.current = 0;
+        } else {
+          missingPitchFramesRef.current += 1;
+          const currentLevel = latestLevelRef.current;
+          if (
+            currentLevel !== null &&
+            currentLevel.rms >= WEAK_RMS_THRESHOLD &&
+            missingPitchFramesRef.current <= MAX_MISSING_PITCH_FRAMES
+          ) {
+            return;
           }
+        }
+        const update = pitchTrackerRef.current.push(sample);
+        if (update.cleared) {
+          autoStringLockRef.current = null;
+        }
+        if (!update.pitch) {
+          setPitch(null);
           return;
         }
-        silenceFramesRef.current = 0;
-        const history = frequencyHistoryRef.current;
-        const last = history[history.length - 1];
-        if (
-          last !== undefined &&
-          Math.abs(sample.frequency - last) / last > FREQUENCY_JUMP_RATIO
-        ) {
-          history.length = 0;
-        }
-        history.push(sample.frequency);
-        if (history.length > 3) {
-          history.shift();
-        }
-        const sorted = [...history].sort((left, right) => left - right);
-        const middle = sorted.length / 2;
-        const smoothed =
-          sorted.length % 2 === 0
-            ? (sorted[middle - 1] + sorted[middle]) / 2
-            : sorted[Math.floor(middle)];
-
+        const stable = update.pitch;
         const context = tunerContextRef.current;
         let autoStringNumber: number | null = null;
         if (
@@ -212,61 +200,57 @@ export function TunerScreen({
           context.selectedStringNumber === null
         ) {
           const nearest = findNearestString(
-            smoothed,
+            stable.frequency,
             context.selectedTuning.strings,
             context.a4,
           );
           if (nearest) {
-            const lock = autoStringLockRef.current;
-            if (!lock || lock.stringNumber === nearest.string.number) {
-              autoStringLockRef.current = {
-                stringNumber: nearest.string.number,
-                candidate: null,
-                candidateFrames: 0,
-              };
-              autoStringNumber = nearest.string.number;
-            } else {
-              const candidateFrames =
-                lock.candidate === nearest.string.number
-                  ? lock.candidateFrames + 1
-                  : 1;
-              if (candidateFrames >= AUTO_STRING_CONFIRM_FRAMES) {
-                autoStringLockRef.current = {
-                  stringNumber: nearest.string.number,
-                  candidate: null,
-                  candidateFrames: 0,
-                };
-                autoStringNumber = nearest.string.number;
+            const locked = autoStringLockRef.current;
+            if (locked === null) {
+              autoStringLockRef.current = nearest.string.number;
+            } else if (locked !== nearest.string.number) {
+              const lockedString = context.selectedTuning.strings.find(
+                (string) => string.number === locked,
+              );
+              if (!lockedString) {
+                autoStringLockRef.current = nearest.string.number;
               } else {
-                autoStringLockRef.current = {
-                  ...lock,
-                  candidate: nearest.string.number,
-                  candidateFrames,
-                };
-                autoStringNumber = lock.stringNumber;
+                const lockedCents = getStringReading(
+                  stable.frequency,
+                  lockedString,
+                  context.a4,
+                ).cents;
+                if (Math.abs(lockedCents) > AUTO_STRING_SWITCH_CENTS) {
+                  autoStringLockRef.current = nearest.string.number;
+                }
               }
             }
+            autoStringNumber = autoStringLockRef.current;
           }
         } else {
           autoStringLockRef.current = null;
         }
 
         setPitch({
-          frequency: smoothed,
-          clarity: sample.clarity,
+          frequency: stable.frequency,
+          clarity: stable.clarity,
           autoStringNumber,
         });
       },
-      onLevel: (nextLevel) => setLevel(nextLevel),
+      onLevel: (nextLevel) => {
+        latestLevelRef.current = nextLevel;
+        setLevel(nextLevel);
+      },
       onError: (code) => {
         setError(ERROR_MESSAGES[code]);
         setStarting(false);
         setListening(false);
         setPitch(null);
         setLevel(null);
-        frequencyHistoryRef.current = [];
-        silenceFramesRef.current = 0;
+        pitchTrackerRef.current.reset();
         autoStringLockRef.current = null;
+        latestLevelRef.current = null;
+        missingPitchFramesRef.current = 0;
       },
     });
     engineRef.current = engine;
@@ -374,9 +358,9 @@ export function TunerScreen({
 
   const resetPitchTracking = (): void => {
     setPitch(null);
-    frequencyHistoryRef.current = [];
-    silenceFramesRef.current = 0;
+    pitchTrackerRef.current.reset();
     autoStringLockRef.current = null;
+    missingPitchFramesRef.current = 0;
   };
 
   const handleModeChange = (nextMode: TunerMode): void => {
@@ -412,12 +396,14 @@ export function TunerScreen({
       setListening(false);
       setLevel(null);
       setError(null);
+      latestLevelRef.current = null;
       resetPitchTracking();
       return;
     }
     setError(null);
     setStarting(true);
     setLevel(null);
+    latestLevelRef.current = null;
     resetPitchTracking();
     void engine.start().then((started) => {
       setStarting(false);

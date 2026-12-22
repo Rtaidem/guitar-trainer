@@ -338,7 +338,7 @@ describe('TunerScreen', () => {
       screen.getByRole('button', { name: 'Остановить микрофон' }),
     ).toBeInTheDocument();
     expect(getStatus()).toHaveTextContent('Слушаю… Сыграйте ноту');
-    advanceFrames();
+    advanceFrames(2);
 
     expect(screen.getByLabelText('Определённая нота')).toHaveTextContent('A4');
     expect(screen.getByText('440.0 Гц')).toBeInTheDocument();
@@ -378,7 +378,7 @@ describe('TunerScreen', () => {
   it('shows the nearest string in auto mode and respects manual string selection', async () => {
     const { fake } = setup({ frequency: 110 });
     await startMicrophone();
-    advanceFrames();
+    advanceFrames(2);
     expect(screen.getByLabelText('Определённая нота')).toHaveTextContent('A2');
     expect(screen.getByText('Струна 5 · A2')).toBeInTheDocument();
     expect(getStatus()).toHaveTextContent('Строй');
@@ -395,11 +395,11 @@ describe('TunerScreen', () => {
     ).toHaveAttribute('aria-pressed', 'true');
 
     fake.analyser.frequency = 146.0;
-    advanceFrames();
+    advanceFrames(3);
     expect(screen.getByText('Струна 4 · D3')).toBeInTheDocument();
 
     fake.analyser.frequency = 135;
-    advanceFrames();
+    advanceFrames(3);
     expect(getStatus()).toHaveTextContent('Ниже');
     expect(screen.getByLabelText('Отклонение в центах')).toHaveTextContent(
       /−\d+ (центов|цента|цент)/,
@@ -414,7 +414,7 @@ describe('TunerScreen', () => {
       }),
     );
     await startMicrophone();
-    advanceFrames(4);
+    advanceFrames(5);
     expect(fake.oscillators).toHaveLength(0);
     advanceFrames(1);
     expect(fake.oscillators).toHaveLength(2);
@@ -422,10 +422,10 @@ describe('TunerScreen', () => {
     expect(fake.oscillators).toHaveLength(2);
 
     fake.analyser.frequency = 95;
-    advanceFrames(2);
+    advanceFrames(3);
     expect(getStatus()).toHaveTextContent('Ниже');
     fake.analyser.frequency = 110;
-    advanceFrames(5);
+    advanceFrames(7);
     expect(fake.oscillators).toHaveLength(4);
   });
 
@@ -505,7 +505,7 @@ describe('TunerScreen', () => {
     const { fake } = setup({ frequency: 440 });
     clickMode('Хроматический');
     await startMicrophone();
-    advanceFrames();
+    advanceFrames(2);
     expect(screen.getByText('440.0 Гц')).toBeInTheDocument();
 
     fake.analyser.frequency = 444;
@@ -529,7 +529,7 @@ describe('TunerScreen', () => {
       }),
     );
     await startMicrophone();
-    advanceFrames(5);
+    advanceFrames(6);
     expect(getStatus()).toHaveTextContent('Строй');
     expect(fake.oscillators).toHaveLength(2);
 
@@ -610,6 +610,7 @@ describe('TunerScreen', () => {
 
   it('holds the last stable string through a brief octave glitch and never shows huge cents', async () => {
     const { fake } = setup({ frequency: 329.63 });
+    fireEvent.click(screen.getByRole('button', { name: /Звук при настройке/ }));
     await startMicrophone();
     advanceFrames(2);
     expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
@@ -640,10 +641,36 @@ describe('TunerScreen', () => {
     );
   });
 
+  it('holds the stable reading through a brief detector dropout while audio is still loud', async () => {
+    const { fake } = setup({ frequency: 329.63 });
+    fireEvent.click(screen.getByRole('button', { name: /Звук при настройке/ }));
+    await startMicrophone();
+    advanceFrames(2);
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('Строй');
+
+    let seed = 42;
+    fake.analyser.getFloatTimeDomainData.mockImplementation(
+      (buffer: Float32Array) => {
+        for (let index = 0; index < buffer.length; index += 1) {
+          seed = (1664525 * seed + 1013904223) >>> 0;
+          buffer[index] = (seed / 0xffffffff - 0.5) * 0.8;
+        }
+      },
+    );
+    advanceFrames(5);
+    expect(screen.getByText('Струна 1 · E4')).toBeInTheDocument();
+    expect(getStatus()).toHaveTextContent('Строй');
+
+    advanceFrames(7);
+    expect(screen.getByLabelText('Определённая нота')).toHaveTextContent('—');
+    expect(getStatus()).toHaveTextContent('Слушаю… Сыграйте ноту');
+  });
+
   it('stops the microphone when unmounted', async () => {
     const { fake, stop, unmount } = setup({ frequency: 110 });
     await startMicrophone();
-    advanceFrames();
+    advanceFrames(2);
     expect(getStatus()).toHaveTextContent('Строй');
     unmount();
     expect(stop).toHaveBeenCalledTimes(1);

@@ -226,7 +226,9 @@ describe('TunerEngine', () => {
 
   it('attenuates out-of-band high frequencies before decimation', async () => {
     vi.useFakeTimers();
-    const detect = vi.fn(() => null);
+    const detect = vi.fn<
+      (samples: Float32Array, sampleRate: number) => null
+    >(() => null);
     const { engine } = setup({
       frequency: 23500,
       amplitude: 0.5,
