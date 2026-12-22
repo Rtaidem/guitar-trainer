@@ -311,9 +311,21 @@ describe('CircleScreen', () => {
     const { onOpenSection } = renderCircle();
 
     const details = screen.getByRole('region', { name: 'Тональность C' });
+    expect(
+      within(details).getByRole('heading', {
+        level: 3,
+        name: 'Лады гаммы C major',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(details).getByText(
+        /Выбранная тональность C — это C Ионийский \(Ionian\), ступень 1\./,
+      ),
+    ).toBeInTheDocument();
     const modes = within(details).getByRole('list', {
       name: 'Лады тональности',
     });
+    expect(modes).not.toHaveTextContent(/характерная ступень/i);
     const buttons = within(modes).getAllByRole('button');
     expect(buttons).toHaveLength(7);
     expect(
@@ -321,30 +333,31 @@ describe('CircleScreen', () => {
         (button) => button.querySelector('.mode-item__title')?.textContent,
       ),
     ).toEqual([
-      'C Ионийский',
-      'D Дорийский',
-      'E Фригийский',
-      'F Лидийский',
-      'G Миксолидийский',
-      'A Эолийский',
-      'B Локрийский',
+      'C · Ионийский (Ionian)',
+      'D · Дорийский (Dorian)',
+      'E · Фригийский (Phrygian)',
+      'F · Лидийский (Lydian)',
+      'G · Миксолидийский (Mixolydian)',
+      'A · Эолийский (Aeolian)',
+      'B · Локрийский (Locrian)',
     ]);
-    expect(
-      within(modes).getByRole('button', {
-        name: 'C Ионийский (Ionian), ступень 1, лад выбранной тональности',
-      }),
-    ).toHaveAttribute('aria-current', 'true');
-    expect(
-      within(modes).getByRole('button', {
-        name: 'D Дорийский (Dorian), ступень 2',
-      }),
-    ).not.toHaveAttribute('aria-current');
-
-    fireEvent.click(
-      within(modes).getByRole('button', {
-        name: 'D Дорийский (Dorian), ступень 2',
-      }),
+    const activeButton = within(modes).getByRole('button', {
+      name: 'C Ионийский (Ionian), ступень 1, ваша тональность',
+    });
+    expect(activeButton).toHaveAttribute('aria-current', 'true');
+    expect(activeButton).toHaveTextContent('ваша тональность');
+    expect(within(modes).getAllByText('ваша тональность')).toHaveLength(1);
+    expect(activeButton).toHaveAttribute(
+      'title',
+      'Открыть в разделе «Лады»',
     );
+    const inactiveButton = within(modes).getByRole('button', {
+      name: 'D Дорийский (Dorian), ступень 2',
+    });
+    expect(inactiveButton).not.toHaveAttribute('aria-current');
+    expect(inactiveButton).not.toHaveTextContent('ваша тональность');
+
+    fireEvent.click(inactiveButton);
     expect(onOpenSection).toHaveBeenLastCalledWith(
       'modes',
       parseNote('D'),
@@ -364,13 +377,24 @@ describe('CircleScreen', () => {
 
     fireEvent.click(minorSlice('A минор (Am), параллельный мажор C'));
     const minorDetails = screen.getByRole('region', { name: 'Тональность Am' });
+    expect(
+      within(minorDetails).getByRole('heading', {
+        level: 3,
+        name: 'Лады гаммы C major',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(minorDetails).getByText(
+        /Выбранная тональность Am — это A Эолийский \(Aeolian\), ступень 6\./,
+      ),
+    ).toBeInTheDocument();
     const minorModes = within(minorDetails).getByRole('list', {
       name: 'Лады тональности',
     });
     expect(within(minorModes).getAllByRole('button')).toHaveLength(7);
     expect(
       within(minorModes).getByRole('button', {
-        name: 'A Эолийский (Aeolian), ступень 6, лад выбранной тональности',
+        name: 'A Эолийский (Aeolian), ступень 6, ваша тональность',
       }),
     ).toHaveAttribute('aria-current', 'true');
     expect(
@@ -378,6 +402,7 @@ describe('CircleScreen', () => {
         name: 'C Ионийский (Ionian), ступень 1',
       }),
     ).not.toHaveAttribute('aria-current');
+    expect(within(minorModes).getAllByText('ваша тональность')).toHaveLength(1);
   });
 
   it('updates mode spellings for F# and Gb parent major scales', () => {

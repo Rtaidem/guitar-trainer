@@ -77,6 +77,9 @@ describe('App shell and navigation', () => {
     render(<App />);
 
     expect(screen.getByRole('banner')).toHaveTextContent('Круг гитариста');
+    expect(screen.getByRole('banner')).not.toHaveTextContent(
+      'Офлайн-тренажёр для гитаристов',
+    );
     const nav = getNav();
     for (const label of ['Круг', 'Как играть', 'Лады', 'Гриф', 'Метроном']) {
       expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument();

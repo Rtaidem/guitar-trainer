@@ -81,9 +81,13 @@ test.describe('Critical scenarios', () => {
     await expect(modes).toContainText('B Локрийский');
     await expect(
       modes.getByRole('button', {
-        name: 'C Ионийский (Ionian), ступень 1, лад выбранной тональности',
+        name: 'C Ионийский (Ionian), ступень 1, ваша тональность',
       }),
     ).toHaveAttribute('aria-current', 'true');
+    await expect(
+      page.getByRole('heading', { level: 3, name: 'Лады гаммы C major' }),
+    ).toBeVisible();
+    await expect(modes).not.toContainText(/характерная ступень/i);
 
     await modes
       .getByRole('button', { name: 'D Дорийский (Dorian), ступень 2' })
@@ -308,6 +312,9 @@ test.describe('Critical scenarios', () => {
     page,
   }) => {
     await page.goto('./');
+    await expect(page.getByRole('banner')).not.toContainText(
+      'Офлайн-тренажёр для гитаристов',
+    );
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
       'content',
