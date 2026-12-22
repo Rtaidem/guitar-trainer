@@ -34,7 +34,7 @@ function stringPitchClass(
 }
 
 describe('fingering patterns content', () => {
-  it('provides two positions per mode and five boxes per pentatonic', () => {
+  it('provides one position per mode and five boxes per pentatonic', () => {
     const ids = FINGERING_PATTERNS.map((pattern) => pattern.id);
     expect(new Set(ids).size).toBe(ids.length);
 
@@ -42,10 +42,10 @@ describe('fingering patterns content', () => {
       const patterns = FINGERING_PATTERNS.filter(
         (pattern) => pattern.scaleId === modeId,
       );
-      expect(patterns, `${modeId} patterns`).toHaveLength(2);
+      expect(patterns, `${modeId} patterns`).toHaveLength(1);
+      expect(patterns[0].id).toBe(`${modeId}-position-1`);
       expect(patterns[0].anchor.string).toBe(6);
-      expect(patterns[1].anchor.string).toBe(5);
-      expect(patterns[1].name).toBe('Позиция 2: тоника на 5-й струне');
+      expect(patterns[0].name).toBe('Позиция 1: тоника на 6-й струне');
     }
 
     for (const pentatonicId of ['majorPentatonic', 'minorPentatonic'] as const) {
@@ -65,7 +65,7 @@ describe('fingering patterns content', () => {
       ]);
     }
 
-    expect(FINGERING_PATTERNS).toHaveLength(24);
+    expect(FINGERING_PATTERNS).toHaveLength(17);
 
     for (const pattern of FINGERING_PATTERNS) {
       expect(SCALE_IDS).toContain(pattern.scaleId);
@@ -76,42 +76,6 @@ describe('fingering patterns content', () => {
       expect(pattern.anchor.string).toBeLessThanOrEqual(6);
       expect(Number.isInteger(pattern.anchor.fretOffset)).toBe(true);
       expect(pattern.anchor.fretOffset).toBeGreaterThanOrEqual(0);
-    }
-  });
-
-  it('plays C Ionian from the 5th string and shifts the position for other tonics', () => {
-    const pattern = FINGERING_PATTERNS.find(
-      (item) => item.id === 'ionian-position-2',
-    );
-    if (!pattern) {
-      throw new Error('Missing ionian-position-2');
-    }
-
-    const cIonian = resolveFingering(pattern, parseNote('C'));
-    expect(cIonian.baseFret).toBe(3);
-    expect(cIonian.minFret).toBe(3);
-    expect(cIonian.maxFret).toBe(7);
-    const fifthString = cIonian.cells.filter((cell) => cell.string === 5);
-    expect(fifthString.map((cell) => [cell.fret, cell.degree, cell.noteName])).toEqual([
-      [3, '1', 'C'],
-      [5, '2', 'D'],
-      [7, '3', 'E'],
-    ]);
-
-    const dIonian = resolveFingering(pattern, parseNote('D'));
-    expect(dIonian.baseFret).toBe(5);
-    expect(dIonian.minFret).toBe(5);
-    expect(dIonian.maxFret).toBe(9);
-
-    const aIonian = resolveFingering(pattern, parseNote('A'));
-    expect(aIonian.baseFret).toBe(0);
-    expect(aIonian.minFret).toBe(0);
-    expect(aIonian.maxFret).toBe(4);
-
-    for (const tonicName of ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Db', 'Eb', 'Gb', 'Ab', 'Bb']) {
-      const resolved = resolveFingering(pattern, parseNote(tonicName));
-      expect(resolved.minFret, tonicName).toBeGreaterThanOrEqual(0);
-      expect(resolved.maxFret, tonicName).toBeLessThanOrEqual(MAX_FRET);
     }
   });
 
@@ -273,7 +237,7 @@ describe('fingering patterns content', () => {
       );
       expect(getFingeringsForScale(scaleId)).toEqual(expected);
       expect(getFingeringsForScale(scaleId)).toHaveLength(
-        scaleId === 'majorPentatonic' || scaleId === 'minorPentatonic' ? 5 : 2,
+        scaleId === 'majorPentatonic' || scaleId === 'minorPentatonic' ? 5 : 1,
       );
 
       const tonic = chooseScaleTonic(2, scaleId, 'sharp');

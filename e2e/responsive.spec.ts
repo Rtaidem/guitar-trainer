@@ -110,8 +110,11 @@ test.describe('Responsive layout', () => {
 
     await gotoSection(page, 'Лады');
     await expect(
-      page.getByRole('group', { name: 'Позиция аппликатуры' }).getByRole('button'),
-    ).toHaveCount(2);
+      page.getByRole('group', { name: 'Позиция аппликатуры' }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole('group', { name: 'Бокс аппликатуры' }),
+    ).toHaveCount(0);
     await expectNoHorizontalOverflow(page);
 
     await page

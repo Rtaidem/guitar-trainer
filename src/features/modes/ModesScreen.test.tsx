@@ -171,39 +171,20 @@ describe('ModesScreen', () => {
       getDiagram('Аппликатура: Ионийский, тоника C'),
     ).toBeInTheDocument();
 
-    const positions = within(fingering).getByRole('group', {
-      name: 'Позиция аппликатуры',
-    });
-    expect(within(positions).getAllByRole('button')).toHaveLength(2);
     expect(
-      within(positions).getByRole('button', { name: '6-я струна' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(
-      within(positions).getByRole('button', { name: '5-я струна' }),
-    );
+      screen.queryByRole('group', { name: 'Позиция аппликатуры' }),
+    ).not.toBeInTheDocument();
     expect(
-      within(positions).getByRole('button', { name: '5-я струна' }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(fingering).toHaveTextContent('Позиция 2: тоника на 5-й струне');
-    expect(fingering).toHaveTextContent('Лады 3–7');
+      screen.queryByRole('group', { name: 'Бокс аппликатуры' }),
+    ).not.toBeInTheDocument();
+    expect(fingering).toHaveTextContent('Лады 8–10');
     const positionDiagram = getDiagram('Аппликатура: Ионийский, тоника C');
-    for (const [stringNumber, fret] of [
-      [5, 3],
-      [5, 5],
-      [5, 7],
-    ] as const) {
-      expect(
-        positionDiagram.querySelector(
-          `[data-string="${stringNumber}"][data-fret="${fret}"][data-active="true"]`,
-        ),
-        `string ${stringNumber} fret ${fret}`,
-      ).not.toBeNull();
-    }
     expect(
       positionDiagram.querySelector(
-        '[data-string="5"][data-fret="3"][data-tonic="true"]',
+        '[data-string="6"][data-fret="8"][data-tonic="true"]',
       ),
     ).not.toBeNull();
+    expect(activeLabels(positionDiagram).length).toBeGreaterThanOrEqual(12);
   });
 
   it('shows the fingering right after the scale and tonic pickers, before scale details', () => {

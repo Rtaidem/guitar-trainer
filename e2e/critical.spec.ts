@@ -224,15 +224,13 @@ test.describe('Critical scenarios', () => {
       'Аппликатура should be above the scale details',
     ).toBe(true);
 
-    const positions = page.getByRole('group', { name: 'Позиция аппликатуры' });
-    await expect(positions.getByRole('button')).toHaveCount(2);
-    await positions.getByRole('button', { name: '5-я струна' }).click();
+    await expect(page.getByText('Позиция 1: тоника на 6-й струне')).toBeVisible();
     await expect(
-      page.getByRole('region', { name: 'Аппликатура' }),
-    ).toContainText('Позиция 2: тоника на 5-й струне');
+      page.getByRole('group', { name: 'Позиция аппликатуры' }),
+    ).toHaveCount(0);
     await expect(
-      positions.getByRole('button', { name: '5-я струна' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+      page.getByRole('group', { name: 'Бокс аппликатуры' }),
+    ).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Открыть на грифе' }).click();
     await expect(
