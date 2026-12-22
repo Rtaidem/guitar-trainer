@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { gotoSection } from './helpers';
 
 test.describe('Critical scenarios', () => {
-  test('circle: selects keys, switches direction and spelling, opens modes', async ({
+  test('circle: selects major keys, shows degrees, switches direction and spelling, opens modes', async ({
     page,
   }) => {
     await page.goto('./');
@@ -10,14 +10,22 @@ test.describe('Critical scenarios', () => {
       page.getByRole('heading', { level: 1, name: 'Круг' }),
     ).toBeVisible();
 
-    await page
-      .getByRole('button', { name: 'G мажор, относительный минор Em' })
-      .click();
+    const gMajor = page.getByRole('button', {
+      name: /^G мажор, параллельный минор Em/,
+    });
+    await expect(gMajor).toHaveAccessibleName(/ступень V \(G\)$/);
+    await gMajor.click();
     const panel = page.getByRole('region', { name: 'Тональность G' });
     await expect(panel).toBeVisible();
     await expect(panel.getByText('1 диез')).toBeVisible();
+    await expect(panel.locator('.key-facts')).toContainText('Параллельный минор');
     await expect(panel.getByText('Em', { exact: true }).first()).toBeVisible();
     await expect(panel.getByText('G–D–Em–C')).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: /^E минор \(Em\), параллельный мажор G, ступень vi \(Em\)$/,
+      }),
+    ).toBeVisible();
 
     await page
       .getByRole('button', { name: 'Против часовой — кварты вверх' })
@@ -26,19 +34,22 @@ test.describe('Critical scenarios', () => {
       panel.getByRole('region', { name: 'Шаг по кругу' }),
     ).toContainText(/субдоминанта \(IV\)/i);
 
-    const gSector = page.getByRole('button', {
-      name: 'G мажор, относительный минор Em',
-    });
-    await gSector.focus();
+    await gMajor.focus();
     for (let step = 0; step < 5; step += 1) {
       await page.keyboard.press('ArrowRight');
     }
     const fSharpSector = page.getByRole('button', {
-      name: 'F# мажор, относительный минор D#m',
+      name: /^F# мажор, параллельный минор D#m, ступень I \(F#\)$/,
     });
     await expect(fSharpSector).toHaveAttribute('aria-pressed', 'true');
     const sharpPanel = page.getByRole('region', { name: 'Тональность F#' });
     await expect(sharpPanel.getByText('6 диезов')).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: /^Db мажор, параллельный минор Bbm, ступень V \(C#\)$/,
+      }),
+    ).toBeVisible();
+
     const spellingGroup = sharpPanel.getByRole('group', {
       name: 'Написание тональности',
     });
@@ -46,12 +57,63 @@ test.describe('Critical scenarios', () => {
     const flatPanel = page.getByRole('region', { name: 'Тональность Gb' });
     await expect(flatPanel.getByText('6 бемолей')).toBeVisible();
     await expect(flatPanel.getByText('Ebm', { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByRole('button', {
+        name: /^B мажор, параллельный минор G#m, ступень IV \(Cb\)$/,
+      }),
+    ).toBeVisible();
 
     await flatPanel.getByRole('button', { name: 'Открыть лады' }).click();
     await expect(
       page.getByRole('heading', { level: 1, name: 'Лады' }),
     ).toBeVisible();
     await expect(page.getByText('Тоника Gb')).toBeVisible();
+  });
+
+  test('circle: selecting A minor shows correct degrees and opens A Aeolian', async ({
+    page,
+  }) => {
+    await page.goto('./');
+
+    await page
+      .getByRole('button', {
+        name: /^A минор \(Am\), параллельный мажор C/,
+      })
+      .click();
+
+    const panel = page.getByRole('region', { name: 'Тональность Am' });
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.key-facts')).toContainText('Параллельный мажор');
+    await expect(panel.locator('.key-facts')).toContainText('C');
+    await expect(
+      panel.getByRole('article', { name: 'i–VI–III–VII' }),
+    ).toContainText('Am–F–C–G');
+    await expect(
+      panel.getByRole('region', { name: 'Шаг по кругу' }),
+    ).toContainText('Em (1 диез)');
+
+    for (const name of [
+      /^A минор \(Am\), параллельный мажор C, ступень i \(Am\)$/,
+      /^C мажор, параллельный минор Am, ступень III \(C\)$/,
+      /^D минор \(Dm\), параллельный мажор F, ступень iv \(Dm\)$/,
+      /^F мажор, параллельный минор Dm, ступень VI \(F\)$/,
+      /^E минор \(Em\), параллельный мажор G, ступень v \(Em\)$/,
+      /^G мажор, параллельный минор Em, ступень VII \(G\)$/,
+    ]) {
+      await expect(page.getByRole('button', { name })).toBeVisible();
+    }
+    await expect(
+      page.getByRole('button', { name: /^A минор \(Am\), параллельный мажор C/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await panel.getByRole('button', { name: 'Открыть лады' }).click();
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { level: 2, name: 'Эолийский (Aeolian)' }),
+    ).toBeVisible();
+    await expect(page.getByText('Тоника A')).toBeVisible();
   });
 
   test('keeps enharmonic spellings consistent between modes and the circle', async ({

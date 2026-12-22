@@ -143,7 +143,7 @@ describe('App shell and navigation', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'G мажор, относительный минор Em',
+        name: /^G мажор, параллельный минор Em/,
       }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Открыть лады' }));
@@ -165,7 +165,7 @@ describe('App shell and navigation', () => {
 
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'F# мажор, относительный минор D#m',
+        name: /^F# мажор, параллельный минор D#m/,
       }),
     );
     const keySpelling = screen.getByRole('group', {
@@ -191,6 +191,89 @@ describe('App shell and navigation', () => {
     const diagram = getDiagram();
     expect(diagram).toHaveAccessibleName('Гриф: Gb, Ионийский');
     expect(getCell(diagram, 2, 0)).toHaveTextContent('Cb');
+  });
+
+  it('selects A minor on the circle and opens A Aeolian in modes and fretboard', () => {
+    render(<App />);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: /^A минор \(Am\), параллельный мажор C/,
+      }),
+    );
+
+    expect(
+      screen.getByRole('region', { name: 'Тональность Am' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'A минор (Am), параллельный мажор C, ступень i (Am)',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть лады' }));
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Лады' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', {
+        level: 2,
+        name: 'Эолийский (Aeolian)',
+      }),
+    ).toBeInTheDocument();
+    expect(within(getMain()).getByText('Тоника A')).toBeInTheDocument();
+    expect(
+      within(getScaleGroup()).getByRole('button', { name: 'Эолийский' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(getTonicGroup()).getByRole('button', { name: 'A' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(getNotes()).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+
+    fireEvent.click(getNavButton('Круг'));
+    expect(
+      screen.getByRole('region', { name: 'Тональность Am' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть гриф' }));
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'A · Эолийский' }),
+    ).toBeInTheDocument();
+    expect(getDiagram()).toHaveAccessibleName('Гриф: A, Эолийский');
+  });
+
+  it('reflects Aeolian and other mode selections on the circle inner and outer rings', () => {
+    render(<App />);
+
+    fireEvent.click(getNavButton('Лады'));
+    fireEvent.click(
+      within(getScaleGroup()).getByRole('button', { name: 'Эолийский' }),
+    );
+    fireEvent.click(
+      within(getTonicGroup()).getByRole('button', { name: 'A' }),
+    );
+
+    fireEvent.click(getNavButton('Круг'));
+    expect(
+      screen.getByRole('region', { name: 'Тональность Am' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'A минор (Am), параллельный мажор C, ступень i (Am)',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(getNavButton('Лады'));
+    fireEvent.click(
+      within(getScaleGroup()).getByRole('button', { name: 'Дорийский' }),
+    );
+    fireEvent.click(getNavButton('Круг'));
+    expect(
+      screen.getByRole('region', { name: 'Тональность A' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /^A мажор, параллельный минор F#m/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('handles the native back button: returns to the previous section, then exits from the circle', () => {

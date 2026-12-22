@@ -2,7 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { AppShell } from './components/AppShell';
 import type { LessonId } from './content';
 import {
+  getCircleKeySelection,
   parseNote,
+  type KeyQuality,
   type ScaleId,
   type SpelledNote,
 } from './domain/music';
@@ -23,6 +25,25 @@ import { useNativeBackButton } from './native/useNativeBackButton';
 import { PwaNotices } from './pwa/PwaNotices';
 import { usePwaUpdates } from './pwa/usePwaUpdates';
 
+interface CircleKeyState {
+  readonly tonic: SpelledNote;
+  readonly quality: KeyQuality;
+}
+
+function circleQualityForScale(scaleId: ScaleId): KeyQuality {
+  return scaleId === 'aeolian' || scaleId === 'minorPentatonic'
+    ? 'minor'
+    : 'major';
+}
+
+function toCircleKey(tonic: SpelledNote, scaleId: ScaleId): CircleKeyState {
+  const quality = circleQualityForScale(scaleId);
+  return {
+    tonic: getCircleKeySelection(tonic, quality).tonic,
+    quality,
+  };
+}
+
 export function App() {
   const progressStore = useMemo(() => createProgressStore(), []);
   const [navigation, setNavigation] = useState<NavigationState>(
@@ -33,6 +54,14 @@ export function App() {
     parseNote('C'),
   );
   const [selectedScaleId, setSelectedScaleId] = useState<ScaleId>('ionian');
+  const selectionRef = useRef<{ tonic: SpelledNote; scaleId: ScaleId }>({
+    tonic: parseNote('C'),
+    scaleId: 'ionian',
+  });
+  const [circleKey, setCircleKey] = useState<CircleKeyState>(() => ({
+    tonic: parseNote('C'),
+    quality: 'major',
+  }));
   const [completedLessonIds, setCompletedLessonIds] = useState<
     readonly LessonId[]
   >(() => progressStore.load().completedLessonIds);
@@ -69,20 +98,48 @@ export function App() {
     setCompletedLessonIds(next.completedLessonIds);
   };
 
-  const handleOpenSectionWithTonic = (
+  /** Keeps the shared tonic/scale selection and the circle selection in sync. */
+  const updateSelection = (tonic: SpelledNote, scaleId: ScaleId): void => {
+    selectionRef.current = { tonic, scaleId };
+    setSelectedTonic(tonic);
+    setSelectedScaleId(scaleId);
+    setCircleKey(toCircleKey(tonic, scaleId));
+  };
+
+  const handleSelectCircleKey = (
+    tonic: SpelledNote,
+    quality: KeyQuality,
+  ): void => {
+    const selection = getCircleKeySelection(tonic, quality);
+    const scaleId: ScaleId = quality === 'minor' ? 'aeolian' : 'ionian';
+    selectionRef.current = { tonic: selection.tonic, scaleId };
+    setSelectedTonic(selection.tonic);
+    setSelectedScaleId(scaleId);
+    setCircleKey({ tonic: selection.tonic, quality });
+  };
+
+  const handleOpenFromCircle = (
     section: 'modes' | 'fretboard',
     tonic: SpelledNote,
+    scaleId: ScaleId,
   ): void => {
-    setSelectedTonic(tonic);
+    updateSelection(tonic, scaleId);
     navigate(section);
+  };
+
+  const handleScaleSelectTonic = (tonic: SpelledNote): void => {
+    updateSelection(tonic, selectionRef.current.scaleId);
+  };
+
+  const handleScaleSelect = (scaleId: ScaleId): void => {
+    updateSelection(selectionRef.current.tonic, scaleId);
   };
 
   const handleOpenFretboard = (
     tonic: SpelledNote,
     scaleId: ScaleId,
   ): void => {
-    setSelectedTonic(tonic);
-    setSelectedScaleId(scaleId);
+    updateSelection(tonic, scaleId);
     navigate('fretboard');
   };
 
@@ -90,9 +147,10 @@ export function App() {
   if (activeSection === 'circle') {
     content = (
       <CircleScreen
-        selectedTonic={selectedTonic}
-        onSelectTonic={setSelectedTonic}
-        onOpenSection={handleOpenSectionWithTonic}
+        selectedTonic={circleKey.tonic}
+        selectedQuality={circleKey.quality}
+        onSelectKey={handleSelectCircleKey}
+        onOpenSection={handleOpenFromCircle}
       />
     );
   } else if (activeSection === 'lessons') {
@@ -107,8 +165,8 @@ export function App() {
       <ModesScreen
         selectedTonic={selectedTonic}
         selectedScaleId={selectedScaleId}
-        onSelectTonic={setSelectedTonic}
-        onSelectScale={setSelectedScaleId}
+        onSelectTonic={handleScaleSelectTonic}
+        onSelectScale={handleScaleSelect}
         onOpenFretboard={handleOpenFretboard}
       />
     );
@@ -117,8 +175,8 @@ export function App() {
       <FretboardScreen
         selectedTonic={selectedTonic}
         selectedScaleId={selectedScaleId}
-        onSelectTonic={setSelectedTonic}
-        onSelectScale={setSelectedScaleId}
+        onSelectTonic={handleScaleSelectTonic}
+        onSelectScale={handleScaleSelect}
       />
     );
   } else {

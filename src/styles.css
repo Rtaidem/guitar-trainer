@@ -447,17 +447,21 @@ textarea {
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-1);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
   box-shadow: var(--shadow-card);
 }
 
+.circle-card > .hint {
+  padding-inline: var(--space-3);
+}
+
 .circle-diagram {
   display: block;
   width: 100%;
-  max-width: 26rem;
+  max-width: 28rem;
   height: auto;
   touch-action: manipulation;
   user-select: none;
@@ -471,56 +475,99 @@ textarea {
     stroke var(--transition-fast);
 }
 
-.circle-slice--outer {
+.circle-slice--major {
   fill: var(--color-surface-raised);
 }
 
-.circle-slice--inner {
+.circle-slice--minor {
   fill: var(--color-bg-elevated);
 }
 
-.circle-sector {
+.circle-key {
   cursor: pointer;
   outline: none;
 }
 
-.circle-sector:hover .circle-slice--outer {
+.circle-key--diatonic .circle-slice--major {
   fill: var(--color-surface-hover);
 }
 
-.circle-sector:hover .circle-slice--inner {
+.circle-key--diatonic .circle-slice--minor {
   fill: var(--color-surface);
 }
 
-.circle-sector--selected .circle-slice {
+.circle-key:hover .circle-slice--major {
+  fill: var(--color-surface-hover);
+}
+
+.circle-key:hover .circle-slice--minor {
+  fill: var(--color-surface);
+}
+
+.circle-key--selected .circle-slice {
   fill: var(--color-accent);
   stroke: var(--color-accent-strong);
 }
 
-.circle-sector--selected:hover .circle-slice {
+.circle-key--selected:hover .circle-slice {
   fill: var(--color-accent-strong);
 }
 
-.circle-sector:focus-visible .circle-slice {
+.circle-key:focus-visible .circle-slice {
   stroke: var(--color-focus);
   stroke-width: 4;
 }
 
 .circle-label {
   fill: var(--color-text);
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 19px;
+  font-weight: 700;
   pointer-events: none;
+  transition: fill var(--transition-fast);
 }
 
 .circle-label--minor {
-  fill: var(--color-text-muted);
+  fill: var(--color-text);
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
-.circle-sector--selected .circle-label {
+.circle-key--outside .circle-label {
+  fill: var(--color-text-muted);
+}
+
+.circle-key--outside:hover .circle-label {
+  fill: var(--color-text);
+}
+
+.circle-key--selected .circle-label {
   fill: var(--color-accent-contrast);
+}
+
+.circle-badge {
+  pointer-events: none;
+}
+
+.circle-badge rect {
+  fill: var(--color-bg);
+  stroke: var(--color-accent-strong);
+  stroke-width: 1.2;
+}
+
+.circle-badge text {
+  fill: var(--color-accent-strong);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.circle-key--selected .circle-badge rect {
+  fill: var(--color-accent-contrast);
+  stroke: var(--color-accent-contrast);
+}
+
+.circle-key--selected .circle-badge text {
+  fill: var(--color-accent-strong);
 }
 
 .circle-center circle {
@@ -529,15 +576,17 @@ textarea {
   stroke-width: 1.5;
 }
 
-.circle-center__major {
+.circle-center__key {
   fill: var(--color-accent-strong);
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
-.circle-center__minor {
+.circle-center__quality {
   fill: var(--color-text-muted);
-  font-size: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
 }
 
 .details-panel {
