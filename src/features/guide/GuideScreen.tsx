@@ -11,7 +11,11 @@ const ORDERED_CHAPTERS = [...GUIDE_CHAPTERS].sort(
   (left, right) => left.order - right.order,
 );
 
-export function GuideScreen() {
+export function GuideScreen({
+  hideHeading = false,
+}: {
+  readonly hideHeading?: boolean;
+} = {}) {
   const [activeChapterId, setActiveChapterId] =
     useState<GuideChapterId | null>(null);
 
@@ -35,14 +39,14 @@ export function GuideScreen() {
 
     return (
       <div className="screen guide-screen">
-        <div className="screen-header">
+        <div className="screen-header guide-article-header">
           <Button variant="ghost" onClick={() => setActiveChapterId(null)}>
             К списку глав
           </Button>
           <p className="eyebrow">
             Глава {activeChapter.order} из {ORDERED_CHAPTERS.length}
           </p>
-          <h1>Как играть</h1>
+          {hideHeading ? null : <h1>Как играть</h1>}
           <h2 className="guide-title" id="guide-chapter-title">
             {activeChapter.title}
           </h2>
@@ -89,7 +93,7 @@ export function GuideScreen() {
     <div className="screen guide-screen">
       <div className="screen-header">
         <p className="eyebrow">Теория и применение</p>
-        <h1>Как играть</h1>
+        {hideHeading ? null : <h1>Как играть</h1>}
         <p className="lead">
           Восемь глав о кварто-квинтовом круге, ладах и их применении на
           гитаре — простыми словами, с примерами и таблицами. Читайте подряд

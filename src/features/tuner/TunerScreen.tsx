@@ -72,6 +72,7 @@ interface TunerPitchSample extends PitchSample {
 export interface TunerScreenProps {
   readonly createAudioContext?: () => AudioContext;
   readonly requestMicrophone?: () => Promise<MediaStream>;
+  readonly hideHeading?: boolean;
 }
 
 interface TunerReading {
@@ -121,6 +122,7 @@ function findTuning(
 export function TunerScreen({
   createAudioContext = createBrowserAudioContext,
   requestMicrophone = requestBrowserMicrophone,
+  hideHeading = false,
 }: TunerScreenProps) {
   const [settings, setSettings] = useState<TunerSettings>(() =>
     readTunerSettings(),
@@ -486,7 +488,7 @@ export function TunerScreen({
     <div className="screen tuner-screen">
       <div className="screen-header">
         <p className="eyebrow">Настройка по микрофону</p>
-        <h1>Тюнер</h1>
+        {hideHeading ? null : <h1>Тюнер</h1>}
         <p className="lead">
           Хроматический тюнер, гитара и бас-гитара (4 или 5 струн) с
           популярными строями. Играйте по одной струне — тюнер покажет ноту,
@@ -611,7 +613,29 @@ export function TunerScreen({
             }
             aria-label="Определённая нота"
           >
-            {reading ? reading.noteName : '—'}
+            {reading ? (
+              reading.noteName
+            ) : (
+              <>
+                <span className="sr-only">—</span>
+                <svg
+                  className="tuner-empty-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d="M9 4v7a3 3 0 0 0 6 0V4" />
+                  <path d="M9 9h6" />
+                  <path d="M12 14v5" />
+                  <circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none" />
+                </svg>
+              </>
+            )}
           </p>
           <div className="tuner-values">
             <p className="tuner-frequency">

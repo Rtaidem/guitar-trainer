@@ -35,6 +35,7 @@ export interface ModesScreenProps {
   readonly onSelectTonic: (tonic: SpelledNote) => void;
   readonly onSelectScale: (scaleId: ScaleId) => void;
   readonly onOpenFretboard: (tonic: SpelledNote, scaleId: ScaleId) => void;
+  readonly hideHeading?: boolean;
 }
 
 function getScaleCard(scaleId: ScaleId): ScaleCard {
@@ -88,6 +89,7 @@ export function ModesScreen({
   onSelectTonic,
   onSelectScale,
   onOpenFretboard,
+  hideHeading = false,
 }: ModesScreenProps) {
   const [boxIndex, setBoxIndex] = useState(0);
 
@@ -136,7 +138,7 @@ export function ModesScreen({
     <div className="screen modes-screen">
       <div className="screen-header">
         <p className="eyebrow">Справочник и тренажёр</p>
-        <h1>Лады</h1>
+        {hideHeading ? null : <h1>Лады</h1>}
         <p className="lead">
           Девять звукорядов: семь ладов и две пентатоники. Выберите звукоряд и
           тонику — сразу увидите аппликатуру на грифе, а ниже формулу, ноты, два

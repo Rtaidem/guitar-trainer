@@ -77,7 +77,6 @@ test.describe('Responsive layout', () => {
         const main = document.querySelector('main');
         const brand = document.querySelector('.app-brand');
         const nav = document.querySelector('nav');
-        const screenHeader = main?.querySelector('.screen-header');
         if (!main || !brand || !nav) {
           throw new Error('Missing layout elements');
         }
@@ -86,14 +85,15 @@ test.describe('Responsive layout', () => {
         const navRect = rect(nav);
         const brandRect = rect(brand);
         const viewport = document.documentElement.clientWidth;
+        const mainPaddingLeft = Number.parseFloat(
+          getComputedStyle(main).paddingLeft || '0',
+        );
         return {
           mainLeft: mainRect.left,
           mainRight: mainRect.right,
           navRight: navRect.right,
           brandLeft: brandRect.left,
-          contentLeft: screenHeader
-            ? rect(screenHeader).left
-            : mainRect.left + 24,
+          contentLeft: mainRect.left + mainPaddingLeft,
           gapLeft: mainRect.left - navRect.right,
           gapRight: viewport - mainRect.right,
           overflow: document.documentElement.scrollWidth - viewport,

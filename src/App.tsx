@@ -145,10 +145,11 @@ export function App() {
         selectedQuality={circleKey.quality}
         onSelectKey={handleSelectCircleKey}
         onOpenSection={handleOpenFromCircle}
+        hideHeading
       />
     );
   } else if (activeSection === 'lessons') {
-    content = <GuideScreen />;
+    content = <GuideScreen hideHeading />;
   } else if (activeSection === 'modes') {
     content = (
       <ModesScreen
@@ -157,6 +158,7 @@ export function App() {
         onSelectTonic={handleScaleSelectTonic}
         onSelectScale={handleScaleSelect}
         onOpenFretboard={handleOpenFretboard}
+        hideHeading
       />
     );
   } else if (activeSection === 'fretboard') {
@@ -166,12 +168,13 @@ export function App() {
         selectedScaleId={selectedScaleId}
         onSelectTonic={handleScaleSelectTonic}
         onSelectScale={handleScaleSelect}
+        hideHeading
       />
     );
   } else if (activeSection === 'metronome') {
-    content = <MetronomeScreen />;
+    content = <MetronomeScreen hideHeading />;
   } else {
-    content = <TunerScreen />;
+    content = <TunerScreen hideHeading />;
   }
 
   return (

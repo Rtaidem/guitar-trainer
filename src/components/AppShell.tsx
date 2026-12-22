@@ -20,6 +20,8 @@ export function AppShell({
   onToggleTheme,
   children,
 }: AppShellProps) {
+  const activeSectionLabel =
+    SECTIONS.find((section) => section.id === activeSection)?.label ?? '';
   return (
     <div className="app-layout">
       <header className="app-header">
@@ -43,7 +45,8 @@ export function AppShell({
                 />
               </svg>
             </span>
-            <p className="app-brand__title">Круг гитариста</p>
+            <span className="sr-only">Круг гитариста</span>
+            <h1 className="app-bar__title">{activeSectionLabel}</h1>
           </div>
           <div className="app-header__actions">
             <PwaInstallButton />

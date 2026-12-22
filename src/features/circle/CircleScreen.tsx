@@ -38,6 +38,7 @@ export interface CircleScreenProps {
     tonic: SpelledNote,
     scaleId: ScaleId,
   ) => void;
+  readonly hideHeading?: boolean;
 }
 
 const DIRECTION_OPTIONS: readonly {
@@ -62,6 +63,7 @@ export function CircleScreen({
   selectedQuality = 'major',
   onSelectKey,
   onOpenSection,
+  hideHeading = false,
 }: CircleScreenProps) {
   const [direction, setDirection] = useState<CircleDirection>('clockwise');
 
@@ -193,7 +195,7 @@ export function CircleScreen({
     <div className="screen circle-screen">
       <div className="screen-header">
         <p className="eyebrow">Квинтовый круг</p>
-        <h1>Круг</h1>
+        {hideHeading ? null : <h1>Круг</h1>}
         <p className="lead">
           Выберите мажорную или параллельную минорную тональность на круге —
           увидите ключевые знаки, параллельную тональность, ступени, лады,

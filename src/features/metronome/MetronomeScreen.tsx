@@ -22,6 +22,7 @@ import {
 
 export interface MetronomeScreenProps {
   readonly createAudioContext?: () => AudioContext;
+  readonly hideHeading?: boolean;
 }
 
 const SIGNATURE_OPTIONS = TIME_SIGNATURES.map(({ value, label }) => ({
@@ -31,6 +32,7 @@ const SIGNATURE_OPTIONS = TIME_SIGNATURES.map(({ value, label }) => ({
 
 export function MetronomeScreen({
   createAudioContext = createBrowserAudioContext,
+  hideHeading = false,
 }: MetronomeScreenProps) {
   const [bpm, setBpm] = useState(DEFAULT_BPM);
   const [timeSignature, setTimeSignature] = useState<TimeSignature>('4/4');
@@ -133,7 +135,7 @@ export function MetronomeScreen({
     <div className="screen metronome-screen">
       <div className="screen-header">
         <p className="eyebrow">Точный ритм</p>
-        <h1>Метроном</h1>
+        {hideHeading ? null : <h1>Метроном</h1>}
         <p className="lead">
           Метроном на Web Audio API: темп 40–240 BPM, четыре размера, акцент на
           первую долю и регулятор громкости. Планировщик с опережением держит

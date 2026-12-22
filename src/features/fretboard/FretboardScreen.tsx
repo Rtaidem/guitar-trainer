@@ -26,6 +26,7 @@ export interface FretboardScreenProps {
   readonly selectedScaleId: ScaleId;
   readonly onSelectTonic: (tonic: SpelledNote) => void;
   readonly onSelectScale: (scaleId: ScaleId) => void;
+  readonly hideHeading?: boolean;
 }
 
 const LABEL_MODE_OPTIONS: readonly {
@@ -49,6 +50,7 @@ export function FretboardScreen({
   selectedScaleId,
   onSelectTonic,
   onSelectScale,
+  hideHeading = false,
 }: FretboardScreenProps) {
   const [labelMode, setLabelMode] = useState<FretboardLabelMode>('note');
   const [selectedCell, setSelectedCell] =
@@ -109,7 +111,7 @@ export function FretboardScreen({
     <div className="screen fretboard-screen">
       <div className="screen-header">
         <p className="eyebrow">Тренажёр</p>
-        <h1>Гриф</h1>
+        {hideHeading ? null : <h1>Гриф</h1>}
         <p className="lead">
           Стандартный строй E A D G B E: шесть струн, открытые струны и лады
           1–15. Выберите тонику и звукоряд — ноты лада подсветятся, тоника
